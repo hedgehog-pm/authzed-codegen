@@ -10,7 +10,7 @@ import (
 {{ end }}{{ if $isSubj }}  "errors"
   "fmt"
 {{ end }})
-{{ $objectType := (print .ObjectType.Prefix "/" .ObjectType.Name) }}{{ $typeName := upperFirst .ObjectType.Name }}
+{{ $objectType := (print .ObjectType.Prefix "/" .ObjectType.Name) }}{{ $typeName := typeName $objectType }}
 const Type{{ $typeName }} authz.Type = "{{ $objectType }}"
 type Relation{{ $typeName }} authz.Relation
 type Permission{{ $typeName }} authz.Permission

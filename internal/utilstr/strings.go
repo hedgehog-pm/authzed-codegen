@@ -42,7 +42,7 @@ func TypeName(objectType string) string {
 		return ""
 	}
 	if len(name) == 1 {
-		return UpperFirst(PackageName(name[0]))
+		return SnakeToPascal(strings.ToLower(strings.ReplaceAll(name[0], "-", "")))
 	}
-	return UpperFirst(PackageName(name[1]))
+	return SnakeToPascal(strings.ToLower(strings.ReplaceAll(name[1], "-", "")))
 }
