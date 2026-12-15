@@ -1,4 +1,4 @@
-module github.com/danhtran94/authzed-codegen/v2
+module github.com/hedgehog-pm/authzed-codegen
 
 go 1.27.4
 

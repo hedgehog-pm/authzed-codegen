@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/danhtran94/authzed-codegen/v2/pkg/authz"
-	"github.com/danhtran94/authzed-codegen/v2/pkg/authz/spicedbtest"
+	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
+	"github.com/hedgehog-pm/authzed-codegen/pkg/authz/spicedbtest"
 )
 
 // grantableSchema covers the shapes where an under-approximating analysis
