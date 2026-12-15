@@ -273,5 +273,5 @@ func (user User) RequireManage(ctx context.Context) error {
 }
 
 func (user User) CanManage(ctx context.Context) (bool, error) {
-	return authz.Can(user.RequireManage(ctx))
+	return authz.CheckResultFromError(user.RequireManage(ctx))
 }

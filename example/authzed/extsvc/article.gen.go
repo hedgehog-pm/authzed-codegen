@@ -688,7 +688,7 @@ func (article Article) RequireEditor(ctx context.Context) error {
 }
 
 func (article Article) CanEditor(ctx context.Context) (bool, error) {
-	return authz.Can(article.RequireEditor(ctx))
+	return authz.CheckResultFromError(article.RequireEditor(ctx))
 }
 
 func (article Article) RequireAuthorOnly(ctx context.Context) error {
@@ -707,5 +707,5 @@ func (article Article) RequireAuthorOnly(ctx context.Context) error {
 }
 
 func (article Article) CanAuthorOnly(ctx context.Context) (bool, error) {
-	return authz.Can(article.RequireAuthorOnly(ctx))
+	return authz.CheckResultFromError(article.RequireAuthorOnly(ctx))
 }

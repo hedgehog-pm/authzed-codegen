@@ -688,7 +688,7 @@ func (employee Employee) RequireManage(ctx context.Context) error {
 }
 
 func (employee Employee) CanManage(ctx context.Context) (bool, error) {
-	return authz.Can(employee.RequireManage(ctx))
+	return authz.CheckResultFromError(employee.RequireManage(ctx))
 }
 
 func (employee Employee) RequireView(ctx context.Context) error {
@@ -705,5 +705,5 @@ func (employee Employee) RequireView(ctx context.Context) error {
 }
 
 func (employee Employee) CanView(ctx context.Context) (bool, error) {
-	return authz.Can(employee.RequireView(ctx))
+	return authz.CheckResultFromError(employee.RequireView(ctx))
 }

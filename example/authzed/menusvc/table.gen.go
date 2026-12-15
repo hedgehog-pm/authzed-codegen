@@ -238,5 +238,5 @@ func (table Table) RequireWrite(ctx context.Context) error {
 }
 
 func (table Table) CanWrite(ctx context.Context) (bool, error) {
-	return authz.Can(table.RequireWrite(ctx))
+	return authz.CheckResultFromError(table.RequireWrite(ctx))
 }

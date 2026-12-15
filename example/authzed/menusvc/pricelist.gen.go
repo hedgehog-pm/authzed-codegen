@@ -238,5 +238,5 @@ func (pricelist Pricelist) RequireWrite(ctx context.Context) error {
 }
 
 func (pricelist Pricelist) CanWrite(ctx context.Context) (bool, error) {
-	return authz.Can(pricelist.RequireWrite(ctx))
+	return authz.CheckResultFromError(pricelist.RequireWrite(ctx))
 }

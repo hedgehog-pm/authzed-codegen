@@ -638,7 +638,7 @@ func (brand Brand) RequireManage(ctx context.Context) error {
 }
 
 func (brand Brand) CanManage(ctx context.Context) (bool, error) {
-	return authz.Can(brand.RequireManage(ctx))
+	return authz.CheckResultFromError(brand.RequireManage(ctx))
 }
 
 func (brand Brand) RequireCreateBooking(ctx context.Context) error {
@@ -655,5 +655,5 @@ func (brand Brand) RequireCreateBooking(ctx context.Context) error {
 }
 
 func (brand Brand) CanCreateBooking(ctx context.Context) (bool, error) {
-	return authz.Can(brand.RequireCreateBooking(ctx))
+	return authz.CheckResultFromError(brand.RequireCreateBooking(ctx))
 }

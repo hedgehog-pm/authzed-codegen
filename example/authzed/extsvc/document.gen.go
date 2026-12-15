@@ -1032,7 +1032,7 @@ func (document Document) RequireView(ctx context.Context) error {
 }
 
 func (document Document) CanView(ctx context.Context) (bool, error) {
-	return authz.Can(document.RequireView(ctx))
+	return authz.CheckResultFromError(document.RequireView(ctx))
 }
 
 func (document Document) RequireEdit(ctx context.Context) error {
@@ -1051,7 +1051,7 @@ func (document Document) RequireEdit(ctx context.Context) error {
 }
 
 func (document Document) CanEdit(ctx context.Context) (bool, error) {
-	return authz.Can(document.RequireEdit(ctx))
+	return authz.CheckResultFromError(document.RequireEdit(ctx))
 }
 
 func (document Document) RequireAdmin(ctx context.Context) error {
@@ -1070,7 +1070,7 @@ func (document Document) RequireAdmin(ctx context.Context) error {
 }
 
 func (document Document) CanAdmin(ctx context.Context) (bool, error) {
-	return authz.Can(document.RequireAdmin(ctx))
+	return authz.CheckResultFromError(document.RequireAdmin(ctx))
 }
 
 func (document Document) RequireInheritedCollab(ctx context.Context) error {
@@ -1085,5 +1085,5 @@ func (document Document) RequireInheritedCollab(ctx context.Context) error {
 }
 
 func (document Document) CanInheritedCollab(ctx context.Context) (bool, error) {
-	return authz.Can(document.RequireInheritedCollab(ctx))
+	return authz.CheckResultFromError(document.RequireInheritedCollab(ctx))
 }

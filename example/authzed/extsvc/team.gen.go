@@ -338,5 +338,5 @@ func (team Team) RequireAdmin(ctx context.Context) error {
 }
 
 func (team Team) CanAdmin(ctx context.Context) (bool, error) {
-	return authz.Can(team.RequireAdmin(ctx))
+	return authz.CheckResultFromError(team.RequireAdmin(ctx))
 }

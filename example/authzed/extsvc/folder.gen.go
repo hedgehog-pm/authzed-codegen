@@ -7836,7 +7836,7 @@ func (folder Folder) RequireBrowse(ctx context.Context) error {
 }
 
 func (folder Folder) CanBrowse(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireBrowse(ctx))
+	return authz.CheckResultFromError(folder.RequireBrowse(ctx))
 }
 
 func (folder Folder) RequireTenantedBrowse(ctx context.Context) error {
@@ -7851,7 +7851,7 @@ func (folder Folder) RequireTenantedBrowse(ctx context.Context) error {
 }
 
 func (folder Folder) CanTenantedBrowse(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireTenantedBrowse(ctx))
+	return authz.CheckResultFromError(folder.RequireTenantedBrowse(ctx))
 }
 
 func (folder Folder) RequireGuardedBrowse(ctx context.Context) error {
@@ -7866,7 +7866,7 @@ func (folder Folder) RequireGuardedBrowse(ctx context.Context) error {
 }
 
 func (folder Folder) CanGuardedBrowse(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireGuardedBrowse(ctx))
+	return authz.CheckResultFromError(folder.RequireGuardedBrowse(ctx))
 }
 
 func (folder Folder) RequireAct(ctx context.Context) error {
@@ -7881,7 +7881,7 @@ func (folder Folder) RequireAct(ctx context.Context) error {
 }
 
 func (folder Folder) CanAct(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireAct(ctx))
+	return authz.CheckResultFromError(folder.RequireAct(ctx))
 }
 
 func (folder Folder) RequireCollaborate(ctx context.Context) error {
@@ -7898,7 +7898,7 @@ func (folder Folder) RequireCollaborate(ctx context.Context) error {
 }
 
 func (folder Folder) CanCollaborate(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireCollaborate(ctx))
+	return authz.CheckResultFromError(folder.RequireCollaborate(ctx))
 }
 
 func (folder Folder) RequireRateCheck(ctx context.Context) error {
@@ -7913,7 +7913,7 @@ func (folder Folder) RequireRateCheck(ctx context.Context) error {
 }
 
 func (folder Folder) CanRateCheck(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireRateCheck(ctx))
+	return authz.CheckResultFromError(folder.RequireRateCheck(ctx))
 }
 
 func (folder Folder) RequireScoreCheck(ctx context.Context) error {
@@ -7928,7 +7928,7 @@ func (folder Folder) RequireScoreCheck(ctx context.Context) error {
 }
 
 func (folder Folder) CanScoreCheck(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireScoreCheck(ctx))
+	return authz.CheckResultFromError(folder.RequireScoreCheck(ctx))
 }
 
 func (folder Folder) RequireTokenCheck(ctx context.Context) error {
@@ -7943,7 +7943,7 @@ func (folder Folder) RequireTokenCheck(ctx context.Context) error {
 }
 
 func (folder Folder) CanTokenCheck(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireTokenCheck(ctx))
+	return authz.CheckResultFromError(folder.RequireTokenCheck(ctx))
 }
 
 func (folder Folder) RequireVersionCheckPerm(ctx context.Context) error {
@@ -7958,7 +7958,7 @@ func (folder Folder) RequireVersionCheckPerm(ctx context.Context) error {
 }
 
 func (folder Folder) CanVersionCheckPerm(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireVersionCheckPerm(ctx))
+	return authz.CheckResultFromError(folder.RequireVersionCheckPerm(ctx))
 }
 
 func (folder Folder) RequireMatrixCheckPerm(ctx context.Context) error {
@@ -7973,7 +7973,7 @@ func (folder Folder) RequireMatrixCheckPerm(ctx context.Context) error {
 }
 
 func (folder Folder) CanMatrixCheckPerm(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireMatrixCheckPerm(ctx))
+	return authz.CheckResultFromError(folder.RequireMatrixCheckPerm(ctx))
 }
 
 func (folder Folder) RequireDurationCheck(ctx context.Context) error {
@@ -7988,7 +7988,7 @@ func (folder Folder) RequireDurationCheck(ctx context.Context) error {
 }
 
 func (folder Folder) CanDurationCheck(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireDurationCheck(ctx))
+	return authz.CheckResultFromError(folder.RequireDurationCheck(ctx))
 }
 
 func (folder Folder) RequireDeadlineCheck(ctx context.Context) error {
@@ -8003,7 +8003,7 @@ func (folder Folder) RequireDeadlineCheck(ctx context.Context) error {
 }
 
 func (folder Folder) CanDeadlineCheck(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireDeadlineCheck(ctx))
+	return authz.CheckResultFromError(folder.RequireDeadlineCheck(ctx))
 }
 
 func (folder Folder) RequireSubnetCheck(ctx context.Context) error {
@@ -8018,7 +8018,7 @@ func (folder Folder) RequireSubnetCheck(ctx context.Context) error {
 }
 
 func (folder Folder) CanSubnetCheck(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireSubnetCheck(ctx))
+	return authz.CheckResultFromError(folder.RequireSubnetCheck(ctx))
 }
 
 func (folder Folder) RequireMultiCheck(ctx context.Context) error {
@@ -8033,7 +8033,7 @@ func (folder Folder) RequireMultiCheck(ctx context.Context) error {
 }
 
 func (folder Folder) CanMultiCheck(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireMultiCheck(ctx))
+	return authz.CheckResultFromError(folder.RequireMultiCheck(ctx))
 }
 
 func (folder Folder) RequireViaGatedRoot(ctx context.Context) error {
@@ -8052,7 +8052,7 @@ func (folder Folder) RequireViaGatedRoot(ctx context.Context) error {
 }
 
 func (folder Folder) CanViaGatedRoot(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireViaGatedRoot(ctx))
+	return authz.CheckResultFromError(folder.RequireViaGatedRoot(ctx))
 }
 
 func (folder Folder) RequireEliteAccess(ctx context.Context) error {
@@ -8067,7 +8067,7 @@ func (folder Folder) RequireEliteAccess(ctx context.Context) error {
 }
 
 func (folder Folder) CanEliteAccess(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireEliteAccess(ctx))
+	return authz.CheckResultFromError(folder.RequireEliteAccess(ctx))
 }
 
 func (folder Folder) RequireScoredMinusToken(ctx context.Context) error {
@@ -8082,7 +8082,7 @@ func (folder Folder) RequireScoredMinusToken(ctx context.Context) error {
 }
 
 func (folder Folder) CanScoredMinusToken(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireScoredMinusToken(ctx))
+	return authz.CheckResultFromError(folder.RequireScoredMinusToken(ctx))
 }
 
 func (folder Folder) RequireExpiringBrowse(ctx context.Context) error {
@@ -8097,7 +8097,7 @@ func (folder Folder) RequireExpiringBrowse(ctx context.Context) error {
 }
 
 func (folder Folder) CanExpiringBrowse(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireExpiringBrowse(ctx))
+	return authz.CheckResultFromError(folder.RequireExpiringBrowse(ctx))
 }
 
 func (folder Folder) RequireGatedTokenCheck(ctx context.Context) error {
@@ -8112,7 +8112,7 @@ func (folder Folder) RequireGatedTokenCheck(ctx context.Context) error {
 }
 
 func (folder Folder) CanGatedTokenCheck(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireGatedTokenCheck(ctx))
+	return authz.CheckResultFromError(folder.RequireGatedTokenCheck(ctx))
 }
 
 func (folder Folder) RequirePublicBrowse(ctx context.Context) error {
@@ -8127,7 +8127,7 @@ func (folder Folder) RequirePublicBrowse(ctx context.Context) error {
 }
 
 func (folder Folder) CanPublicBrowse(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequirePublicBrowse(ctx))
+	return authz.CheckResultFromError(folder.RequirePublicBrowse(ctx))
 }
 
 func (folder Folder) RequirePublicGatedCheck(ctx context.Context) error {
@@ -8142,7 +8142,7 @@ func (folder Folder) RequirePublicGatedCheck(ctx context.Context) error {
 }
 
 func (folder Folder) CanPublicGatedCheck(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequirePublicGatedCheck(ctx))
+	return authz.CheckResultFromError(folder.RequirePublicGatedCheck(ctx))
 }
 
 func (folder Folder) RequireCollabView(ctx context.Context) error {
@@ -8155,7 +8155,7 @@ func (folder Folder) RequireCollabView(ctx context.Context) error {
 }
 
 func (folder Folder) CanCollabView(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireCollabView(ctx))
+	return authz.CheckResultFromError(folder.RequireCollabView(ctx))
 }
 
 func (folder Folder) RequireMixedBrowse(ctx context.Context) error {
@@ -8170,7 +8170,7 @@ func (folder Folder) RequireMixedBrowse(ctx context.Context) error {
 }
 
 func (folder Folder) CanMixedBrowse(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireMixedBrowse(ctx))
+	return authz.CheckResultFromError(folder.RequireMixedBrowse(ctx))
 }
 
 func (folder Folder) RequireGatedCollabView(ctx context.Context) error {
@@ -8183,7 +8183,7 @@ func (folder Folder) RequireGatedCollabView(ctx context.Context) error {
 }
 
 func (folder Folder) CanGatedCollabView(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireGatedCollabView(ctx))
+	return authz.CheckResultFromError(folder.RequireGatedCollabView(ctx))
 }
 
 func (folder Folder) RequireTempCollabView(ctx context.Context) error {
@@ -8196,7 +8196,7 @@ func (folder Folder) RequireTempCollabView(ctx context.Context) error {
 }
 
 func (folder Folder) CanTempCollabView(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireTempCollabView(ctx))
+	return authz.CheckResultFromError(folder.RequireTempCollabView(ctx))
 }
 
 func (folder Folder) RequireAnyVia(ctx context.Context) error {
@@ -8215,7 +8215,7 @@ func (folder Folder) RequireAnyVia(ctx context.Context) error {
 }
 
 func (folder Folder) CanAnyVia(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireAnyVia(ctx))
+	return authz.CheckResultFromError(folder.RequireAnyVia(ctx))
 }
 
 func (folder Folder) RequireAllVia(ctx context.Context) error {
@@ -8234,7 +8234,7 @@ func (folder Folder) RequireAllVia(ctx context.Context) error {
 }
 
 func (folder Folder) CanAllVia(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireAllVia(ctx))
+	return authz.CheckResultFromError(folder.RequireAllVia(ctx))
 }
 
 func (folder Folder) RequireGatedAllVia(ctx context.Context) error {
@@ -8253,7 +8253,7 @@ func (folder Folder) RequireGatedAllVia(ctx context.Context) error {
 }
 
 func (folder Folder) CanGatedAllVia(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireGatedAllVia(ctx))
+	return authz.CheckResultFromError(folder.RequireGatedAllVia(ctx))
 }
 
 func (folder Folder) RequireMixedAll(ctx context.Context) error {
@@ -8272,7 +8272,7 @@ func (folder Folder) RequireMixedAll(ctx context.Context) error {
 }
 
 func (folder Folder) CanMixedAll(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireMixedAll(ctx))
+	return authz.CheckResultFromError(folder.RequireMixedAll(ctx))
 }
 
 func (folder Folder) RequireAncestorOrSelf(ctx context.Context) error {
@@ -8287,7 +8287,7 @@ func (folder Folder) RequireAncestorOrSelf(ctx context.Context) error {
 }
 
 func (folder Folder) CanAncestorOrSelf(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireAncestorOrSelf(ctx))
+	return authz.CheckResultFromError(folder.RequireAncestorOrSelf(ctx))
 }
 
 func (folder Folder) RequireNestedAccess(ctx context.Context) error {
@@ -8306,5 +8306,5 @@ func (folder Folder) RequireNestedAccess(ctx context.Context) error {
 }
 
 func (folder Folder) CanNestedAccess(ctx context.Context) (bool, error) {
-	return authz.Can(folder.RequireNestedAccess(ctx))
+	return authz.CheckResultFromError(folder.RequireNestedAccess(ctx))
 }

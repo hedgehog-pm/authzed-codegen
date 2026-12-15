@@ -65,9 +65,9 @@ func Require(ctx context.Context, check func(context.Context, Subject) (bool, er
 	return nil
 }
 
-// Can converts a hard denial to false without discarding conditional
+// CheckResultFromError converts a hard denial to false without discarding conditional
 // permission errors or failures of the check itself.
-func Can(err error) (bool, error) {
+func CheckResultFromError(err error) (bool, error) {
 	if err == nil {
 		return true, nil
 	}

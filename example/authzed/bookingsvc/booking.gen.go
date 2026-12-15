@@ -939,7 +939,7 @@ func (booking Booking) RequireWrite(ctx context.Context) error {
 }
 
 func (booking Booking) CanWrite(ctx context.Context) (bool, error) {
-	return authz.Can(booking.RequireWrite(ctx))
+	return authz.CheckResultFromError(booking.RequireWrite(ctx))
 }
 
 func (booking Booking) RequireChangeOwner(ctx context.Context) error {
@@ -958,7 +958,7 @@ func (booking Booking) RequireChangeOwner(ctx context.Context) error {
 }
 
 func (booking Booking) CanChangeOwner(ctx context.Context) (bool, error) {
-	return authz.Can(booking.RequireChangeOwner(ctx))
+	return authz.CheckResultFromError(booking.RequireChangeOwner(ctx))
 }
 
 func (booking Booking) RequireRegionalWrite(ctx context.Context) error {
@@ -973,5 +973,5 @@ func (booking Booking) RequireRegionalWrite(ctx context.Context) error {
 }
 
 func (booking Booking) CanRegionalWrite(ctx context.Context) (bool, error) {
-	return authz.Can(booking.RequireRegionalWrite(ctx))
+	return authz.CheckResultFromError(booking.RequireRegionalWrite(ctx))
 }

@@ -238,5 +238,5 @@ func (setting Setting) RequireWrite(ctx context.Context) error {
 }
 
 func (setting Setting) CanWrite(ctx context.Context) (bool, error) {
-	return authz.Can(setting.RequireWrite(ctx))
+	return authz.CheckResultFromError(setting.RequireWrite(ctx))
 }

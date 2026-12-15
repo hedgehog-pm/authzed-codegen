@@ -439,5 +439,5 @@ func (order Order) RequireWrite(ctx context.Context) error {
 }
 
 func (order Order) CanWrite(ctx context.Context) (bool, error) {
-	return authz.Can(order.RequireWrite(ctx))
+	return authz.CheckResultFromError(order.RequireWrite(ctx))
 }

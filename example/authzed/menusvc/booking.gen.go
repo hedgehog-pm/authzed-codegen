@@ -1828,7 +1828,7 @@ func (booking Booking) RequireWrite(ctx context.Context) error {
 }
 
 func (booking Booking) CanWrite(ctx context.Context) (bool, error) {
-	return authz.Can(booking.RequireWrite(ctx))
+	return authz.CheckResultFromError(booking.RequireWrite(ctx))
 }
 
 func (booking Booking) RequireHoursCheck(ctx context.Context) error {
@@ -1843,7 +1843,7 @@ func (booking Booking) RequireHoursCheck(ctx context.Context) error {
 }
 
 func (booking Booking) CanHoursCheck(ctx context.Context) (bool, error) {
-	return authz.Can(booking.RequireHoursCheck(ctx))
+	return authz.CheckResultFromError(booking.RequireHoursCheck(ctx))
 }
 
 func (booking Booking) RequireMultiTemporalCheck(ctx context.Context) error {
@@ -1860,7 +1860,7 @@ func (booking Booking) RequireMultiTemporalCheck(ctx context.Context) error {
 }
 
 func (booking Booking) CanMultiTemporalCheck(ctx context.Context) (bool, error) {
-	return authz.Can(booking.RequireMultiTemporalCheck(ctx))
+	return authz.CheckResultFromError(booking.RequireMultiTemporalCheck(ctx))
 }
 
 func (booking Booking) RequireSharedCavCheck(ctx context.Context) error {
@@ -1877,7 +1877,7 @@ func (booking Booking) RequireSharedCavCheck(ctx context.Context) error {
 }
 
 func (booking Booking) CanSharedCavCheck(ctx context.Context) (bool, error) {
-	return authz.Can(booking.RequireSharedCavCheck(ctx))
+	return authz.CheckResultFromError(booking.RequireSharedCavCheck(ctx))
 }
 
 func (booking Booking) RequireDupTypedCheck(ctx context.Context) error {
@@ -1892,5 +1892,5 @@ func (booking Booking) RequireDupTypedCheck(ctx context.Context) error {
 }
 
 func (booking Booking) CanDupTypedCheck(ctx context.Context) (bool, error) {
-	return authz.Can(booking.RequireDupTypedCheck(ctx))
+	return authz.CheckResultFromError(booking.RequireDupTypedCheck(ctx))
 }

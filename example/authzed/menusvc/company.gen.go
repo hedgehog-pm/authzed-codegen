@@ -626,7 +626,7 @@ func (company Company) RequireManage(ctx context.Context) error {
 }
 
 func (company Company) CanManage(ctx context.Context) (bool, error) {
-	return authz.Can(company.RequireManage(ctx))
+	return authz.CheckResultFromError(company.RequireManage(ctx))
 }
 
 func (company Company) RequireCreateBooking(ctx context.Context) error {
@@ -641,7 +641,7 @@ func (company Company) RequireCreateBooking(ctx context.Context) error {
 }
 
 func (company Company) CanCreateBooking(ctx context.Context) (bool, error) {
-	return authz.Can(company.RequireCreateBooking(ctx))
+	return authz.CheckResultFromError(company.RequireCreateBooking(ctx))
 }
 
 func (company Company) RequireCreateOrder(ctx context.Context) error {
@@ -656,5 +656,5 @@ func (company Company) RequireCreateOrder(ctx context.Context) error {
 }
 
 func (company Company) CanCreateOrder(ctx context.Context) (bool, error) {
-	return authz.Can(company.RequireCreateOrder(ctx))
+	return authz.CheckResultFromError(company.RequireCreateOrder(ctx))
 }

@@ -414,6 +414,6 @@ func ({{ $var }} {{ $typeName }}) Require{{ $permName }}(ctx context.Context) er
 }
 
 func ({{ $var }} {{ $typeName }}) Can{{ $permName }}(ctx context.Context) (bool, error) {
-  return authz.Can({{ $var }}.Require{{ $permName }}(ctx))
+  return authz.CheckResultFromError({{ $var }}.Require{{ $permName }}(ctx))
 }
 {{ end }}
