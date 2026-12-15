@@ -7815,3 +7815,496 @@ func (folder Folder) LookupNestedAccessRoleWildcardSubjects(ctx context.Context)
 		authz.Permission(FolderNestedAccess), TypeRole,
 	)
 }
+
+func (folder Folder) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeFolder, IDs: []authz.ID{authz.ID(folder)}}
+}
+
+func (folder Folder) RequireBrowse(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckBrowse(ctx, CheckFolderBrowseInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeGroup:
+			return folder.CheckBrowse(ctx, CheckFolderBrowseInputs{Group: authz.FromIDs[Group](checkSubject.IDs)})
+		case TypeRole:
+			return folder.CheckBrowse(ctx, CheckFolderBrowseInputs{Role: authz.FromIDs[Role](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanBrowse(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireBrowse(ctx))
+}
+
+func (folder Folder) RequireTenantedBrowse(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckTenantedBrowse(ctx, CheckFolderTenantedBrowseInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanTenantedBrowse(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireTenantedBrowse(ctx))
+}
+
+func (folder Folder) RequireGuardedBrowse(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckGuardedBrowse(ctx, CheckFolderGuardedBrowseInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanGuardedBrowse(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireGuardedBrowse(ctx))
+}
+
+func (folder Folder) RequireAct(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckAct(ctx, CheckFolderActInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanAct(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireAct(ctx))
+}
+
+func (folder Folder) RequireCollaborate(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckCollaborate(ctx, CheckFolderCollaborateInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeGroup:
+			return folder.CheckCollaborate(ctx, CheckFolderCollaborateInputs{Group: authz.FromIDs[Group](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanCollaborate(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireCollaborate(ctx))
+}
+
+func (folder Folder) RequireRateCheck(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckRateCheck(ctx, CheckFolderRateCheckInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanRateCheck(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireRateCheck(ctx))
+}
+
+func (folder Folder) RequireScoreCheck(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckScoreCheck(ctx, CheckFolderScoreCheckInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanScoreCheck(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireScoreCheck(ctx))
+}
+
+func (folder Folder) RequireTokenCheck(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckTokenCheck(ctx, CheckFolderTokenCheckInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanTokenCheck(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireTokenCheck(ctx))
+}
+
+func (folder Folder) RequireVersionCheckPerm(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckVersionCheckPerm(ctx, CheckFolderVersionCheckPermInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanVersionCheckPerm(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireVersionCheckPerm(ctx))
+}
+
+func (folder Folder) RequireMatrixCheckPerm(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckMatrixCheckPerm(ctx, CheckFolderMatrixCheckPermInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanMatrixCheckPerm(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireMatrixCheckPerm(ctx))
+}
+
+func (folder Folder) RequireDurationCheck(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckDurationCheck(ctx, CheckFolderDurationCheckInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanDurationCheck(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireDurationCheck(ctx))
+}
+
+func (folder Folder) RequireDeadlineCheck(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckDeadlineCheck(ctx, CheckFolderDeadlineCheckInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanDeadlineCheck(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireDeadlineCheck(ctx))
+}
+
+func (folder Folder) RequireSubnetCheck(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckSubnetCheck(ctx, CheckFolderSubnetCheckInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanSubnetCheck(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireSubnetCheck(ctx))
+}
+
+func (folder Folder) RequireMultiCheck(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckMultiCheck(ctx, CheckFolderMultiCheckInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanMultiCheck(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireMultiCheck(ctx))
+}
+
+func (folder Folder) RequireViaGatedRoot(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckViaGatedRoot(ctx, CheckFolderViaGatedRootInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeGroup:
+			return folder.CheckViaGatedRoot(ctx, CheckFolderViaGatedRootInputs{Group: authz.FromIDs[Group](checkSubject.IDs)})
+		case TypeRole:
+			return folder.CheckViaGatedRoot(ctx, CheckFolderViaGatedRootInputs{Role: authz.FromIDs[Role](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanViaGatedRoot(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireViaGatedRoot(ctx))
+}
+
+func (folder Folder) RequireEliteAccess(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckEliteAccess(ctx, CheckFolderEliteAccessInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanEliteAccess(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireEliteAccess(ctx))
+}
+
+func (folder Folder) RequireScoredMinusToken(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckScoredMinusToken(ctx, CheckFolderScoredMinusTokenInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanScoredMinusToken(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireScoredMinusToken(ctx))
+}
+
+func (folder Folder) RequireExpiringBrowse(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckExpiringBrowse(ctx, CheckFolderExpiringBrowseInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanExpiringBrowse(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireExpiringBrowse(ctx))
+}
+
+func (folder Folder) RequireGatedTokenCheck(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckGatedTokenCheck(ctx, CheckFolderGatedTokenCheckInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanGatedTokenCheck(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireGatedTokenCheck(ctx))
+}
+
+func (folder Folder) RequirePublicBrowse(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckPublicBrowse(ctx, CheckFolderPublicBrowseInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanPublicBrowse(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequirePublicBrowse(ctx))
+}
+
+func (folder Folder) RequirePublicGatedCheck(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckPublicGatedCheck(ctx, CheckFolderPublicGatedCheckInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanPublicGatedCheck(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequirePublicGatedCheck(ctx))
+}
+
+func (folder Folder) RequireCollabView(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanCollabView(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireCollabView(ctx))
+}
+
+func (folder Folder) RequireMixedBrowse(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckMixedBrowse(ctx, CheckFolderMixedBrowseInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanMixedBrowse(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireMixedBrowse(ctx))
+}
+
+func (folder Folder) RequireGatedCollabView(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanGatedCollabView(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireGatedCollabView(ctx))
+}
+
+func (folder Folder) RequireTempCollabView(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanTempCollabView(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireTempCollabView(ctx))
+}
+
+func (folder Folder) RequireAnyVia(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckAnyVia(ctx, CheckFolderAnyViaInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeGroup:
+			return folder.CheckAnyVia(ctx, CheckFolderAnyViaInputs{Group: authz.FromIDs[Group](checkSubject.IDs)})
+		case TypeRole:
+			return folder.CheckAnyVia(ctx, CheckFolderAnyViaInputs{Role: authz.FromIDs[Role](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanAnyVia(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireAnyVia(ctx))
+}
+
+func (folder Folder) RequireAllVia(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckAllVia(ctx, CheckFolderAllViaInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeGroup:
+			return folder.CheckAllVia(ctx, CheckFolderAllViaInputs{Group: authz.FromIDs[Group](checkSubject.IDs)})
+		case TypeRole:
+			return folder.CheckAllVia(ctx, CheckFolderAllViaInputs{Role: authz.FromIDs[Role](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanAllVia(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireAllVia(ctx))
+}
+
+func (folder Folder) RequireGatedAllVia(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckGatedAllVia(ctx, CheckFolderGatedAllViaInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeGroup:
+			return folder.CheckGatedAllVia(ctx, CheckFolderGatedAllViaInputs{Group: authz.FromIDs[Group](checkSubject.IDs)})
+		case TypeRole:
+			return folder.CheckGatedAllVia(ctx, CheckFolderGatedAllViaInputs{Role: authz.FromIDs[Role](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanGatedAllVia(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireGatedAllVia(ctx))
+}
+
+func (folder Folder) RequireMixedAll(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckMixedAll(ctx, CheckFolderMixedAllInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeGroup:
+			return folder.CheckMixedAll(ctx, CheckFolderMixedAllInputs{Group: authz.FromIDs[Group](checkSubject.IDs)})
+		case TypeRole:
+			return folder.CheckMixedAll(ctx, CheckFolderMixedAllInputs{Role: authz.FromIDs[Role](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanMixedAll(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireMixedAll(ctx))
+}
+
+func (folder Folder) RequireAncestorOrSelf(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeFolder:
+			return folder.CheckAncestorOrSelf(ctx, CheckFolderAncestorOrSelfInputs{Folder: authz.FromIDs[Folder](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanAncestorOrSelf(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireAncestorOrSelf(ctx))
+}
+
+func (folder Folder) RequireNestedAccess(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return folder.CheckNestedAccess(ctx, CheckFolderNestedAccessInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeGroup:
+			return folder.CheckNestedAccess(ctx, CheckFolderNestedAccessInputs{Group: authz.FromIDs[Group](checkSubject.IDs)})
+		case TypeRole:
+			return folder.CheckNestedAccess(ctx, CheckFolderNestedAccessInputs{Role: authz.FromIDs[Role](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (folder Folder) CanNestedAccess(ctx context.Context) (bool, error) {
+	return authz.Can(folder.RequireNestedAccess(ctx))
+}

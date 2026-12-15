@@ -256,3 +256,22 @@ func (user User) LookupManageUserWildcardSubjects(ctx context.Context) (bool, er
 		authz.Permission(UserManage), TypeUser,
 	)
 }
+
+func (user User) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeUser, IDs: []authz.ID{authz.ID(user)}}
+}
+
+func (user User) RequireManage(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return user.CheckManage(ctx, CheckUserManageInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (user User) CanManage(ctx context.Context) (bool, error) {
+	return authz.Can(user.RequireManage(ctx))
+}

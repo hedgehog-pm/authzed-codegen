@@ -221,3 +221,22 @@ func (pricelist Pricelist) LookupWriteUserWildcardSubjects(ctx context.Context) 
 		authz.Permission(PricelistWrite), TypeUser,
 	)
 }
+
+func (pricelist Pricelist) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypePricelist, IDs: []authz.ID{authz.ID(pricelist)}}
+}
+
+func (pricelist Pricelist) RequireWrite(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return pricelist.CheckWrite(ctx, CheckPricelistWriteInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (pricelist Pricelist) CanWrite(ctx context.Context) (bool, error) {
+	return authz.Can(pricelist.RequireWrite(ctx))
+}

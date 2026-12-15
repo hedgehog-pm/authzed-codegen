@@ -1809,3 +1809,88 @@ func (booking Booking) LookupDupTypedCheckUserWildcardSubjects(ctx context.Conte
 		authz.Permission(BookingDupTypedCheck), TypeUser,
 	)
 }
+
+func (booking Booking) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeBooking, IDs: []authz.ID{authz.ID(booking)}}
+}
+
+func (booking Booking) RequireWrite(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return booking.CheckWrite(ctx, CheckBookingWriteInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeCustomer:
+			return booking.CheckWrite(ctx, CheckBookingWriteInputs{Customer: authz.FromIDs[Customer](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (booking Booking) CanWrite(ctx context.Context) (bool, error) {
+	return authz.Can(booking.RequireWrite(ctx))
+}
+
+func (booking Booking) RequireHoursCheck(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return booking.CheckHoursCheck(ctx, CheckBookingHoursCheckInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (booking Booking) CanHoursCheck(ctx context.Context) (bool, error) {
+	return authz.Can(booking.RequireHoursCheck(ctx))
+}
+
+func (booking Booking) RequireMultiTemporalCheck(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return booking.CheckMultiTemporalCheck(ctx, CheckBookingMultiTemporalCheckInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeCustomer:
+			return booking.CheckMultiTemporalCheck(ctx, CheckBookingMultiTemporalCheckInputs{Customer: authz.FromIDs[Customer](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (booking Booking) CanMultiTemporalCheck(ctx context.Context) (bool, error) {
+	return authz.Can(booking.RequireMultiTemporalCheck(ctx))
+}
+
+func (booking Booking) RequireSharedCavCheck(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return booking.CheckSharedCavCheck(ctx, CheckBookingSharedCavCheckInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeCustomer:
+			return booking.CheckSharedCavCheck(ctx, CheckBookingSharedCavCheckInputs{Customer: authz.FromIDs[Customer](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (booking Booking) CanSharedCavCheck(ctx context.Context) (bool, error) {
+	return authz.Can(booking.RequireSharedCavCheck(ctx))
+}
+
+func (booking Booking) RequireDupTypedCheck(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return booking.CheckDupTypedCheck(ctx, CheckBookingDupTypedCheckInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (booking Booking) CanDupTypedCheck(ctx context.Context) (bool, error) {
+	return authz.Can(booking.RequireDupTypedCheck(ctx))
+}

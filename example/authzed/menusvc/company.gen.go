@@ -609,3 +609,52 @@ func (company Company) LookupCreateOrderUserWildcardSubjects(ctx context.Context
 		authz.Permission(CompanyCreateOrder), TypeUser,
 	)
 }
+
+func (company Company) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeCompany, IDs: []authz.ID{authz.ID(company)}}
+}
+
+func (company Company) RequireManage(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return company.CheckManage(ctx, CheckCompanyManageInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (company Company) CanManage(ctx context.Context) (bool, error) {
+	return authz.Can(company.RequireManage(ctx))
+}
+
+func (company Company) RequireCreateBooking(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return company.CheckCreateBooking(ctx, CheckCompanyCreateBookingInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (company Company) CanCreateBooking(ctx context.Context) (bool, error) {
+	return authz.Can(company.RequireCreateBooking(ctx))
+}
+
+func (company Company) RequireCreateOrder(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return company.CheckCreateOrder(ctx, CheckCompanyCreateOrderInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (company Company) CanCreateOrder(ctx context.Context) (bool, error) {
+	return authz.Can(company.RequireCreateOrder(ctx))
+}

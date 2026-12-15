@@ -321,3 +321,22 @@ func (team Team) LookupAdminUserWildcardSubjects(ctx context.Context) (bool, err
 		authz.Permission(TeamAdmin), TypeUser,
 	)
 }
+
+func (team Team) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeTeam, IDs: []authz.ID{authz.ID(team)}}
+}
+
+func (team Team) RequireAdmin(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return team.CheckAdmin(ctx, CheckTeamAdminInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (team Team) CanAdmin(ctx context.Context) (bool, error) {
+	return authz.Can(team.RequireAdmin(ctx))
+}

@@ -37,3 +37,7 @@ func ProductStringers(ids ...authz.StringConvertable) []Product {
 func (product Product) ToList() []Product {
 	return []Product{product}
 }
+
+func (product Product) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeProduct, IDs: []authz.ID{authz.ID(product)}}
+}

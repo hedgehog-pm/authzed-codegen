@@ -669,3 +669,41 @@ func (employee Employee) LookupViewEmployeeWildcardSubjects(ctx context.Context)
 		authz.Permission(EmployeeView), TypeEmployee,
 	)
 }
+
+func (employee Employee) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeEmployee, IDs: []authz.ID{authz.ID(employee)}}
+}
+
+func (employee Employee) RequireManage(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return employee.CheckManage(ctx, CheckEmployeeManageInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeEmployee:
+			return employee.CheckManage(ctx, CheckEmployeeManageInputs{Employee: authz.FromIDs[Employee](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (employee Employee) CanManage(ctx context.Context) (bool, error) {
+	return authz.Can(employee.RequireManage(ctx))
+}
+
+func (employee Employee) RequireView(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return employee.CheckView(ctx, CheckEmployeeViewInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeEmployee:
+			return employee.CheckView(ctx, CheckEmployeeViewInputs{Employee: authz.FromIDs[Employee](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (employee Employee) CanView(ctx context.Context) (bool, error) {
+	return authz.Can(employee.RequireView(ctx))
+}

@@ -396,3 +396,24 @@ func ({{ $var }} {{ $typeName }}) Lookup{{ snakeToPascal $perm.Name }}{{ typeNam
   )
 }
 {{ end }}{{ end }}
+{{- /* Contextual checks reuse the same input types and checks as the explicit API. */ }}
+
+func ({{ $var }} {{ $typeName }}) ToSubject() authz.Subject {
+  return authz.Subject{Type: Type{{ $typeName }}, IDs: []authz.ID{authz.ID({{ $var }})}}
+}
+{{ range $perm := .Permissions }}{{ $permName := snakeToPascal $perm.Name }}{{ $inputName := (print "Check" $typeName $permName "Inputs") }}
+func ({{ $var }} {{ $typeName }}) Require{{ $permName }}(ctx context.Context) error {
+  return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+    switch checkSubject.Type {
+{{ range $inputType := permissionInputTypes $objectType $perm.Name }}    case Type{{ typeName $inputType }}:
+      return {{ $var }}.Check{{ $permName }}(ctx, {{ $inputName }}{ {{ typeName $inputType }}: authz.FromIDs[{{ typeName $inputType }}](checkSubject.IDs) })
+{{ end }}    default:
+      return false, nil
+    }
+  })
+}
+
+func ({{ $var }} {{ $typeName }}) Can{{ $permName }}(ctx context.Context) (bool, error) {
+  return authz.Can({{ $var }}.Require{{ $permName }}(ctx))
+}
+{{ end }}

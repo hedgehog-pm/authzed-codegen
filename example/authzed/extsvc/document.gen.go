@@ -1011,3 +1011,79 @@ func (document Document) LookupInheritedCollabUserWildcardSubjects(ctx context.C
 		authz.Permission(DocumentInheritedCollab), TypeUser,
 	)
 }
+
+func (document Document) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeDocument, IDs: []authz.ID{authz.ID(document)}}
+}
+
+func (document Document) RequireView(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return document.CheckView(ctx, CheckDocumentViewInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeGroup:
+			return document.CheckView(ctx, CheckDocumentViewInputs{Group: authz.FromIDs[Group](checkSubject.IDs)})
+		case TypeRole:
+			return document.CheckView(ctx, CheckDocumentViewInputs{Role: authz.FromIDs[Role](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (document Document) CanView(ctx context.Context) (bool, error) {
+	return authz.Can(document.RequireView(ctx))
+}
+
+func (document Document) RequireEdit(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return document.CheckEdit(ctx, CheckDocumentEditInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeGroup:
+			return document.CheckEdit(ctx, CheckDocumentEditInputs{Group: authz.FromIDs[Group](checkSubject.IDs)})
+		case TypeRole:
+			return document.CheckEdit(ctx, CheckDocumentEditInputs{Role: authz.FromIDs[Role](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (document Document) CanEdit(ctx context.Context) (bool, error) {
+	return authz.Can(document.RequireEdit(ctx))
+}
+
+func (document Document) RequireAdmin(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return document.CheckAdmin(ctx, CheckDocumentAdminInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeGroup:
+			return document.CheckAdmin(ctx, CheckDocumentAdminInputs{Group: authz.FromIDs[Group](checkSubject.IDs)})
+		case TypeRole:
+			return document.CheckAdmin(ctx, CheckDocumentAdminInputs{Role: authz.FromIDs[Role](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (document Document) CanAdmin(ctx context.Context) (bool, error) {
+	return authz.Can(document.RequireAdmin(ctx))
+}
+
+func (document Document) RequireInheritedCollab(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return document.CheckInheritedCollab(ctx, CheckDocumentInheritedCollabInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (document Document) CanInheritedCollab(ctx context.Context) (bool, error) {
+	return authz.Can(document.RequireInheritedCollab(ctx))
+}

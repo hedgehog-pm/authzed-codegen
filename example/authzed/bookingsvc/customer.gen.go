@@ -60,3 +60,7 @@ func (customer Customer) PurgeRelationsAsSubject(ctx context.Context) error {
 	}
 	return errors.Join(errs...)
 }
+
+func (customer Customer) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeCustomer, IDs: []authz.ID{authz.ID(customer)}}
+}

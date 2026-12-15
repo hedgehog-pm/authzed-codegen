@@ -667,3 +667,45 @@ func (article Article) LookupAuthorOnlyRoleWildcardSubjects(ctx context.Context)
 		authz.Permission(ArticleAuthorOnly), TypeRole,
 	)
 }
+
+func (article Article) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeArticle, IDs: []authz.ID{authz.ID(article)}}
+}
+
+func (article Article) RequireEditor(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return article.CheckEditor(ctx, CheckArticleEditorInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeGroup:
+			return article.CheckEditor(ctx, CheckArticleEditorInputs{Group: authz.FromIDs[Group](checkSubject.IDs)})
+		case TypeRole:
+			return article.CheckEditor(ctx, CheckArticleEditorInputs{Role: authz.FromIDs[Role](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (article Article) CanEditor(ctx context.Context) (bool, error) {
+	return authz.Can(article.RequireEditor(ctx))
+}
+
+func (article Article) RequireAuthorOnly(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return article.CheckAuthorOnly(ctx, CheckArticleAuthorOnlyInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeGroup:
+			return article.CheckAuthorOnly(ctx, CheckArticleAuthorOnlyInputs{Group: authz.FromIDs[Group](checkSubject.IDs)})
+		case TypeRole:
+			return article.CheckAuthorOnly(ctx, CheckArticleAuthorOnlyInputs{Role: authz.FromIDs[Role](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (article Article) CanAuthorOnly(ctx context.Context) (bool, error) {
+	return authz.Can(article.RequireAuthorOnly(ctx))
+}
