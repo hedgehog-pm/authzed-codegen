@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/authzed/spicedb/pkg/namespace"
 	core "github.com/authzed/spicedb/pkg/proto/core/v1"
 
 	"github.com/hedgehog-pm/authzed-codegen/internal/utilstr"
@@ -48,6 +49,18 @@ type DefinitionView struct {
 type RelationView struct {
 	Name         string
 	AllowedTypes []AllowedType
+	Assignable   bool
+	Description  string
+}
+
+func (d *DefinitionView) AssignableRelations() []*RelationView {
+	var relations []*RelationView
+	for _, r := range d.Relations {
+		if r.Assignable {
+			relations = append(relations, r)
+		}
+	}
+	return relations
 }
 
 type AllowedType struct {
@@ -539,7 +552,14 @@ func adaptRelation(r *core.Relation) (*RelationView, error) {
 	if err != nil {
 		return nil, fmt.Errorf("relation %q: %w", r.GetName(), err)
 	}
-	return &RelationView{Name: r.GetName(), AllowedTypes: types}, nil
+	assignable, description, err := parseRelationAnnotations(namespace.GetComments(r.GetMetadata()))
+	if err != nil {
+		return nil, fmt.Errorf("relation %q: %w", r.GetName(), err)
+	}
+	return &RelationView{
+		Name: r.GetName(), AllowedTypes: types,
+		Assignable: assignable, Description: description,
+	}, nil
 }
 
 func flattenAllowedTypes(ti *core.TypeInformation) ([]AllowedType, error) {

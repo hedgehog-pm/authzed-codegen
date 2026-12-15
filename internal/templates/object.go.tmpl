@@ -14,6 +14,13 @@ import (
 const Type{{ $typeName }} authz.Type = "{{ $objectType }}"
 type Relation{{ $typeName }} authz.Relation
 type Permission{{ $typeName }} authz.Permission
+{{ if .AssignableRelations }}
+func {{ $typeName }}PermissionCatalog() []authz.AssignablePermission[Relation{{ $typeName }}] {
+  return []authz.AssignablePermission[Relation{{ $typeName }}]{
+{{ range .AssignableRelations }}    {Code: {{ $typeName }}{{ snakeToPascal .Name }}, Description: {{ printf "%q" .Description }}},
+{{ end }}  }
+}
+{{ end -}}
 
 {{ range $rel := .Relations }}const {{ $typeName }}{{ snakeToPascal $rel.Name }} Relation{{ $typeName }} = "{{ $rel.Name }}"
 type {{ $typeName }}{{ snakeToPascal $rel.Name }}Objects struct {
