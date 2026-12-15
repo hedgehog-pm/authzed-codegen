@@ -396,7 +396,6 @@ func ({{ $var }} {{ $typeName }}) Lookup{{ snakeToPascal $perm.Name }}{{ typeNam
   )
 }
 {{ end }}{{ end }}
-{{- /* Contextual checks reuse the same input types and checks as the explicit API. */ }}
 
 func ({{ $var }} {{ $typeName }}) ToSubject() authz.Subject {
   return authz.Subject{Type: Type{{ $typeName }}, IDs: []authz.ID{authz.ID({{ $var }})}}
