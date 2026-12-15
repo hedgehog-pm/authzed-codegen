@@ -221,3 +221,22 @@ func (table Table) LookupWriteUserWildcardSubjects(ctx context.Context) (bool, e
 		authz.Permission(TableWrite), TypeUser,
 	)
 }
+
+func (table Table) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeTable, IDs: []authz.ID{authz.ID(table)}}
+}
+
+func (table Table) RequireWrite(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return table.CheckWrite(ctx, CheckTableWriteInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (table Table) CanWrite(ctx context.Context) (bool, error) {
+	return authz.CheckResultFromError(table.RequireWrite(ctx))
+}

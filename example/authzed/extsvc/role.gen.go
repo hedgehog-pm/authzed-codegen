@@ -60,3 +60,7 @@ func (role Role) PurgeRelationsAsSubject(ctx context.Context) error {
 	}
 	return errors.Join(errs...)
 }
+
+func (role Role) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeRole, IDs: []authz.ID{authz.ID(role)}}
+}

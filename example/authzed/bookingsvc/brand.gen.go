@@ -619,3 +619,41 @@ func (brand Brand) LookupCreateBookingUserWildcardSubjects(ctx context.Context) 
 		authz.Permission(BrandCreateBooking), TypeUser,
 	)
 }
+
+func (brand Brand) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeBrand, IDs: []authz.ID{authz.ID(brand)}}
+}
+
+func (brand Brand) RequireManage(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeEmployee:
+			return brand.CheckManage(ctx, CheckBrandManageInputs{Employee: authz.FromIDs[Employee](checkSubject.IDs)})
+		case TypeUser:
+			return brand.CheckManage(ctx, CheckBrandManageInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (brand Brand) CanManage(ctx context.Context) (bool, error) {
+	return authz.CheckResultFromError(brand.RequireManage(ctx))
+}
+
+func (brand Brand) RequireCreateBooking(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeEmployee:
+			return brand.CheckCreateBooking(ctx, CheckBrandCreateBookingInputs{Employee: authz.FromIDs[Employee](checkSubject.IDs)})
+		case TypeUser:
+			return brand.CheckCreateBooking(ctx, CheckBrandCreateBookingInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (brand Brand) CanCreateBooking(ctx context.Context) (bool, error) {
+	return authz.CheckResultFromError(brand.RequireCreateBooking(ctx))
+}

@@ -221,3 +221,22 @@ func (setting Setting) LookupWriteUserWildcardSubjects(ctx context.Context) (boo
 		authz.Permission(SettingWrite), TypeUser,
 	)
 }
+
+func (setting Setting) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeSetting, IDs: []authz.ID{authz.ID(setting)}}
+}
+
+func (setting Setting) RequireWrite(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return setting.CheckWrite(ctx, CheckSettingWriteInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (setting Setting) CanWrite(ctx context.Context) (bool, error) {
+	return authz.CheckResultFromError(setting.RequireWrite(ctx))
+}

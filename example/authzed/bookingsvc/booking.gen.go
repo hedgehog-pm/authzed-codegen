@@ -918,3 +918,60 @@ func (booking Booking) LookupRegionalWriteEmployeeWildcardSubjects(ctx context.C
 		authz.Permission(BookingRegionalWrite), TypeEmployee,
 	)
 }
+
+func (booking Booking) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeBooking, IDs: []authz.ID{authz.ID(booking)}}
+}
+
+func (booking Booking) RequireWrite(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeEmployee:
+			return booking.CheckWrite(ctx, CheckBookingWriteInputs{Employee: authz.FromIDs[Employee](checkSubject.IDs)})
+		case TypeCustomer:
+			return booking.CheckWrite(ctx, CheckBookingWriteInputs{Customer: authz.FromIDs[Customer](checkSubject.IDs)})
+		case TypeUser:
+			return booking.CheckWrite(ctx, CheckBookingWriteInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (booking Booking) CanWrite(ctx context.Context) (bool, error) {
+	return authz.CheckResultFromError(booking.RequireWrite(ctx))
+}
+
+func (booking Booking) RequireChangeOwner(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeEmployee:
+			return booking.CheckChangeOwner(ctx, CheckBookingChangeOwnerInputs{Employee: authz.FromIDs[Employee](checkSubject.IDs)})
+		case TypeCustomer:
+			return booking.CheckChangeOwner(ctx, CheckBookingChangeOwnerInputs{Customer: authz.FromIDs[Customer](checkSubject.IDs)})
+		case TypeUser:
+			return booking.CheckChangeOwner(ctx, CheckBookingChangeOwnerInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (booking Booking) CanChangeOwner(ctx context.Context) (bool, error) {
+	return authz.CheckResultFromError(booking.RequireChangeOwner(ctx))
+}
+
+func (booking Booking) RequireRegionalWrite(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeEmployee:
+			return booking.CheckRegionalWrite(ctx, CheckBookingRegionalWriteInputs{Employee: authz.FromIDs[Employee](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (booking Booking) CanRegionalWrite(ctx context.Context) (bool, error) {
+	return authz.CheckResultFromError(booking.RequireRegionalWrite(ctx))
+}

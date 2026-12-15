@@ -67,3 +67,7 @@ func (group Group) PurgeRelationsAsSubject(ctx context.Context) error {
 	}
 	return errors.Join(errs...)
 }
+
+func (group Group) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeGroup, IDs: []authz.ID{authz.ID(group)}}
+}

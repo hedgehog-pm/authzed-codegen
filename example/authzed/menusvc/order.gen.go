@@ -420,3 +420,24 @@ func (order Order) LookupWriteCustomerWildcardSubjects(ctx context.Context) (boo
 		authz.Permission(OrderWrite), TypeCustomer,
 	)
 }
+
+func (order Order) ToSubject() authz.Subject {
+	return authz.Subject{Type: TypeOrder, IDs: []authz.ID{authz.ID(order)}}
+}
+
+func (order Order) RequireWrite(ctx context.Context) error {
+	return authz.Require(ctx, func(ctx context.Context, checkSubject authz.Subject) (bool, error) {
+		switch checkSubject.Type {
+		case TypeUser:
+			return order.CheckWrite(ctx, CheckOrderWriteInputs{User: authz.FromIDs[User](checkSubject.IDs)})
+		case TypeCustomer:
+			return order.CheckWrite(ctx, CheckOrderWriteInputs{Customer: authz.FromIDs[Customer](checkSubject.IDs)})
+		default:
+			return false, nil
+		}
+	})
+}
+
+func (order Order) CanWrite(ctx context.Context) (bool, error) {
+	return authz.CheckResultFromError(order.RequireWrite(ctx))
+}
