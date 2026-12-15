@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danhtran94/authzed-codegen/v2/pkg/authz"
-	"github.com/danhtran94/authzed-codegen/v2/pkg/authz/spicedbtest"
+	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
+	"github.com/hedgehog-pm/authzed-codegen/pkg/authz/spicedbtest"
 	"github.com/stretchr/testify/assert"
 )
 

@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/danhtran94/authzed-codegen/v2/pkg/authz"
+	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 
 	v1 "github.com/authzed/authzed-go/proto/authzed/api/v1"
 	"github.com/authzed/authzed-go/v1"

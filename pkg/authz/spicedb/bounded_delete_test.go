@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/danhtran94/authzed-codegen/v2/pkg/authz"
+	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 	"github.com/stretchr/testify/require"
 )
 

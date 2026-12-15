@@ -1,9 +1,9 @@
 
-{{- /* gotype: github.com/danhtran94/authzed-codegen/v2/internal/generator.DefinitionView */ -}}
+{{- /* gotype: github.com/hedgehog-pm/authzed-codegen/internal/generator.DefinitionView */ -}}
 package {{ packageName .ObjectType.Prefix }}
 
 import (
-  "github.com/danhtran94/authzed-codegen/v2/pkg/authz"
+  "github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 
   {{ $countRels := len .Relations }}{{ $isSubj := isSubjectType (print .ObjectType.Prefix "/" .ObjectType.Name) }}{{ if or (gt $countRels 0) $isSubj }}"context"
 {{ end }}{{ if gt $countRels 0 }}  "time"
