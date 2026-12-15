@@ -1,4 +1,4 @@
-{{- /* gotype: github.com/danhtran94/authzed-codegen/v2/internal/generator.OPAPackageView */ -}}
+{{- /* gotype: github.com/hedgehog-pm/authzed-codegen/internal/generator.OPAPackageView */ -}}
 {{- /* Shared fragments. Each define block below takes a dict with keys Pkg (string), Def (*DefinitionView), Perm (*PermissionView). Both SpiceDBBuiltins (per-instance) and RegisterSpiceDBBuiltinsGlobal (process-global) reuse these so the builtin decls + closure bodies have a single source of truth. The subject argument is a keyed object {"<namespace>" | "<namespace>#<subrelation>": id | [id, ...]}; userset keys (AUZ-029) route through the engine's *Userset methods. Keys are declared with types.NewDynamicProperty (any string), so OPA does not check them at policy-compile time: subjectEntries validates each key when the builtin runs, and an unknown subject type surfaces as an engine error. */ -}}
 {{- define "checkDecl" -}}
 &rego.Function{
@@ -141,7 +141,7 @@ import (
 	"github.com/open-policy-agent/opa/v1/types"
 	"google.golang.org/protobuf/types/known/structpb"
 
-	"github.com/danhtran94/authzed-codegen/v2/pkg/authz"
+	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 )
 
 // SpiceDBBuiltins returns the OPA registration options for every

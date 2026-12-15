@@ -9,7 +9,7 @@ linters:
           files:
             - '**/pkg/**'
           deny:
-            - pkg: github.com/danhtran94/authzed-codegen/v2/internal
+            - pkg: github.com/hedgehog-pm/authzed-codegen/internal
               desc: pkg/ is the runtime contract consumed by generated code; it must not depend on internal/
   exclusions:
     generated: lax

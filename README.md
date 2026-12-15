@@ -7,7 +7,7 @@
 [![CI](https://github.com/danhtran94/authzed-codegen/actions/workflows/ci.yml/badge.svg)](https://github.com/danhtran94/authzed-codegen/actions/workflows/ci.yml)
 [![Security](https://github.com/danhtran94/authzed-codegen/actions/workflows/security.yml/badge.svg)](https://github.com/danhtran94/authzed-codegen/actions/workflows/security.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danhtran94/authzed-codegen/badge)](https://scorecard.dev/viewer/?uri=github.com/danhtran94/authzed-codegen)
-[![Go Reference](https://pkg.go.dev/badge/github.com/danhtran94/authzed-codegen/v2.svg)](https://pkg.go.dev/github.com/danhtran94/authzed-codegen/v2)
+[![Go Reference](https://pkg.go.dev/badge/github.com/hedgehog-pm/authzed-codegen.svg)](https://pkg.go.dev/github.com/hedgehog-pm/authzed-codegen)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Type-safe Go bindings for [AuthZED / SpiceDB](https://authzed.com/) schemas.
@@ -50,7 +50,7 @@ client lives in `pkg/authz/spicedb/`.
 ## Install
 
 ```sh
-go install github.com/danhtran94/authzed-codegen/v2/cmd/authzed-codegen@latest
+go install github.com/hedgehog-pm/authzed-codegen/cmd/authzed-codegen@latest
 ```
 
 ## Usage
@@ -357,7 +357,7 @@ Token-based modes (`AtLeastAsFresh`, `AtExactSnapshot` with caller-supplied toke
 The codegen captures the source `.zed` bytes verbatim and emits `<output-dir>/schema.gen.go` with `SchemaText`, `SchemaDigest`, and a `VerifySchema(ctx)` helper. At startup, callers compare the binary's baseline against the deployed schema in SpiceDB and decide whether to proceed:
 
 ```go
-import authzed "github.com/danhtran94/authzed-codegen/v2/example/authzed"
+import authzed "github.com/hedgehog-pm/authzed-codegen/example/authzed"
 
 drift, err := authzed.VerifySchema(ctx)
 if err != nil {
