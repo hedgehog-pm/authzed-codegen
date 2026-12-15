@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	extsvc "github.com/danhtran94/authzed-codegen/v2/example/authzed/extsvc"
-	"github.com/danhtran94/authzed-codegen/v2/pkg/authz"
+	extsvc "github.com/hedgehog-pm/authzed-codegen/example/authzed/extsvc"
+	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
