@@ -47,6 +47,17 @@ ok, err := order.CheckWrite(ctx, menusvc.CheckOrderWriteInputs{
 Each method dispatches through the `authz.Engine` interface; the SpiceDB
 client lives in `pkg/authz/spicedb/`.
 
+For checks against the authenticated subject in context:
+
+```go
+ctx = authz.WithSubject(ctx, user)
+err := order.RequireWrite(ctx)
+ok, err := order.CanWrite(ctx)
+```
+
+`Require` returns `authz.ErrDenied` on denial; `Can` returns `false, nil`.
+Both preserve technical and conditional permission errors.
+
 ## Install
 
 ```sh
@@ -62,32 +73,6 @@ authzed-codegen --output <out-dir> <schema.zed>
 One `.gen.go` is emitted per `definition` block, grouped by namespace
 (`menusvc/order` → `<out-dir>/menusvc/order.gen.go`). See `example/` for
 a complete schema and its generated output.
-
-## Contextual Permission Checks
-
-Bind an authenticated subject once at the request boundary:
-
-```go
-ctx = authz.WithSubject(ctx, menusvc.User(userID))
-```
-
-The generated methods reuse the existing typed checks at full consistency:
-
-```go
-err := order.RequireWrite(ctx)
-ok, err := order.CanWrite(ctx)
-```
-
-`Require<Perm>` returns `nil` on a grant and `authz.ErrDenied` on a hard
-denial. `Can<Perm>` returns `false, nil` for a hard denial. Both propagate
-technical and conditional permission errors; missing or invalid context
-subjects return `authz.ErrNoSubject`.
-
-The context carries one concrete subject of any generated type, not a
-user-specific identifier. Use the existing `Check<Perm>` methods for
-explicit subjects, userset subjects, multiple IDs or request-time caveat
-parameters. Authentication and HTTP middleware remain the caller's
-responsibility.
 
 ## Schema Support
 
