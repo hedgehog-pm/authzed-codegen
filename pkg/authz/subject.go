@@ -27,27 +27,34 @@ type contextSubject struct {
 // WithSubject carries one authenticated, concrete subject through the request.
 // An invalid subject shadows any previously set subject and cannot grant access.
 func WithSubject(ctx context.Context, provider SubjectProvider) context.Context {
-	var value contextSubject
-	if provider != nil {
-		subject := provider.ToSubject()
-		if subject.Type != "" && len(subject.IDs) == 1 && subject.IDs[0] != "" && subject.IDs[0] != WildcardID {
-			value = contextSubject{typ: subject.Type, id: subject.IDs[0]}
-		}
+	if provider == nil {
+		return context.WithValue(ctx, subjectKey{}, contextSubject{})
 	}
-	return context.WithValue(ctx, subjectKey{}, value)
+
+	subject := provider.ToSubject()
+	if subject.Type == "" || len(subject.IDs) != 1 {
+		return context.WithValue(ctx, subjectKey{}, contextSubject{})
+	}
+
+	id := subject.IDs[0]
+	if id == "" || id == WildcardID {
+		return context.WithValue(ctx, subjectKey{}, contextSubject{})
+	}
+
+	return context.WithValue(ctx, subjectKey{}, contextSubject{typ: subject.Type, id: id})
 }
 
 // Require checks the context subject at full consistency. The callback
 // adapts the subject to the existing generated Check method.
 func Require(ctx context.Context, check func(context.Context, Subject) (bool, error)) error {
-	value, ok := ctx.Value(subjectKey{}).(contextSubject)
-	if !ok || value.typ == "" || value.id == "" {
+	subject, _ := ctx.Value(subjectKey{}).(contextSubject)
+	if subject.id == "" {
 		return ErrNoSubject
 	}
 
 	allowed, err := check(WithConsistency(ctx, ConsistencyFullyConsistent), Subject{
-		Type: value.typ,
-		IDs:  []ID{value.id},
+		Type: subject.typ,
+		IDs:  []ID{subject.id},
 	})
 	if err != nil {
 		return err
