@@ -2,6 +2,7 @@ package generator
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -137,21 +138,14 @@ func (p *PermissionView) Description() string {
 	return args[0]
 }
 
+var tagPattern = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z][a-z0-9]*)*$`)
+
 func (p *PermissionView) validate() error {
-	for _, a := range p.Annotations.Find("tag") {
-		if len(a.Args) == 0 {
-			return fmt.Errorf("@tag requires arguments")
+	for _, tag := range p.Annotations.Args("tag") {
+		if !tagPattern.MatchString(tag) {
+			return fmt.Errorf("@tag: %q must be lower_snake_case", tag)
 		}
 	}
-
-	descriptions := p.Annotations.Find("description")
-	if len(descriptions) > 1 {
-		return fmt.Errorf("duplicate @description")
-	}
-	if len(descriptions) == 1 && len(descriptions[0].Args) != 1 {
-		return fmt.Errorf("@description requires one argument")
-	}
-
 	return nil
 }
 

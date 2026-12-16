@@ -25,7 +25,7 @@ func GroupPermissionCatalog(tags ...GroupTag) []PermissionGroup {
 	}
 
 	return slices.DeleteFunc(permissions, func(permission PermissionGroup) bool {
-		permissionTags := permission.Tags()
+		permissionTags := permissionInfoGroup[permission].Tags
 		for _, tag := range tags {
 			if !slices.Contains(permissionTags, tag) {
 				return true
@@ -35,14 +35,18 @@ func GroupPermissionCatalog(tags ...GroupTag) []PermissionGroup {
 	})
 }
 
+var permissionInfoGroup = map[PermissionGroup]struct {
+	Description string
+	Tags        []GroupTag
+}{}
+
 func (permission PermissionGroup) Tags() []GroupTag {
-	return nil
+	return slices.Clone(permissionInfoGroup[permission].Tags)
 }
 
 func (permission PermissionGroup) Description() string {
-	return ""
+	return permissionInfoGroup[permission].Description
 }
-
 type Group authz.ID
 
 type GroupLookupResult struct {

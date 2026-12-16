@@ -28,7 +28,7 @@ func TeamPermissionCatalog(tags ...TeamTag) []PermissionTeam {
 	}
 
 	return slices.DeleteFunc(permissions, func(permission PermissionTeam) bool {
-		permissionTags := permission.Tags()
+		permissionTags := permissionInfoTeam[permission].Tags
 		for _, tag := range tags {
 			if !slices.Contains(permissionTags, tag) {
 				return true
@@ -38,14 +38,18 @@ func TeamPermissionCatalog(tags ...TeamTag) []PermissionTeam {
 	})
 }
 
+var permissionInfoTeam = map[PermissionTeam]struct {
+	Description string
+	Tags        []TeamTag
+}{}
+
 func (permission PermissionTeam) Tags() []TeamTag {
-	return nil
+	return slices.Clone(permissionInfoTeam[permission].Tags)
 }
 
 func (permission PermissionTeam) Description() string {
-	return ""
+	return permissionInfoTeam[permission].Description
 }
-
 const TeamOwner RelationTeam = "owner"
 
 type TeamOwnerObjects struct {

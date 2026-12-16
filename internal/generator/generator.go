@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"go/format"
-	"go/token"
 	"os"
 	"path/filepath"
 	"sort"
@@ -278,10 +277,6 @@ func (g *Generator) GenerateObjectSource(name string) error {
 	}
 
 	for _, def := range g.Definitions {
-		if err := validateTagNames(def); err != nil {
-			return fmt.Errorf("definition %q: %w", def.ObjectType.String(), err)
-		}
-
 		path := fmt.Sprintf("%s/%s", g.OutputPath, utilstr.PackageName(def.ObjectType.Prefix))
 		err := os.MkdirAll(path, os.ModePerm)
 		if err != nil {
@@ -316,32 +311,6 @@ func (g *Generator) GenerateObjectSource(name string) error {
 		if err != nil {
 			return err
 		}
-	}
-
-	return nil
-}
-
-func validateTagNames(def *DefinitionView) error {
-	typeName := utilstr.UpperFirst(def.ObjectType.Name)
-	prefix := typeName + "Tag"
-	names := map[string]string{prefix: "tag type"}
-
-	for _, rel := range def.Relations {
-		names[typeName+utilstr.SnakeToPascal(rel.Name)] = "relation " + rel.Name
-	}
-	for _, perm := range def.Permissions {
-		names[typeName+utilstr.SnakeToPascal(perm.Name)] = "permission " + perm.Name
-	}
-
-	for _, tag := range def.PermissionTags() {
-		name := prefix + utilstr.SnakeToPascal(tag)
-		if name == prefix || !token.IsIdentifier(name) {
-			return fmt.Errorf("@tag %q: invalid Go identifier %q", tag, name)
-		}
-		if previous, ok := names[name]; ok {
-			return fmt.Errorf("@tag %q: Go identifier %q conflicts with %s", tag, name, previous)
-		}
-		names[name] = "tag " + tag
 	}
 
 	return nil

@@ -33,7 +33,7 @@ func BookingPermissionCatalog(tags ...BookingTag) []PermissionBooking {
 	}
 
 	return slices.DeleteFunc(permissions, func(permission PermissionBooking) bool {
-		permissionTags := permission.Tags()
+		permissionTags := permissionInfoBooking[permission].Tags
 		for _, tag := range tags {
 			if !slices.Contains(permissionTags, tag) {
 				return true
@@ -43,28 +43,27 @@ func BookingPermissionCatalog(tags ...BookingTag) []PermissionBooking {
 	})
 }
 
+var permissionInfoBooking = map[PermissionBooking]struct {
+	Description string
+	Tags        []BookingTag
+}{
+	BookingWrite: {
+		Description: "Write bookings",
+		Tags:        []BookingTag{BookingTagAssignable, BookingTagBooking},
+	},
+	BookingChangeOwner: {
+		Description: "Change booking owner",
+		Tags:        []BookingTag{BookingTagAssignable},
+	},
+}
+
 func (permission PermissionBooking) Tags() []BookingTag {
-	switch permission {
-	case BookingWrite:
-		return []BookingTag{BookingTagAssignable, BookingTagBooking}
-	case BookingChangeOwner:
-		return []BookingTag{BookingTagAssignable}
-	default:
-		return nil
-	}
+	return slices.Clone(permissionInfoBooking[permission].Tags)
 }
 
 func (permission PermissionBooking) Description() string {
-	switch permission {
-	case BookingWrite:
-		return "Write bookings"
-	case BookingChangeOwner:
-		return "Change booking owner"
-	default:
-		return ""
-	}
+	return permissionInfoBooking[permission].Description
 }
-
 const BookingOwner RelationBooking = "owner"
 
 type BookingOwnerObjects struct {

@@ -22,7 +22,7 @@ func ProductPermissionCatalog(tags ...ProductTag) []PermissionProduct {
 	}
 
 	return slices.DeleteFunc(permissions, func(permission PermissionProduct) bool {
-		permissionTags := permission.Tags()
+		permissionTags := permissionInfoProduct[permission].Tags
 		for _, tag := range tags {
 			if !slices.Contains(permissionTags, tag) {
 				return true
@@ -32,14 +32,18 @@ func ProductPermissionCatalog(tags ...ProductTag) []PermissionProduct {
 	})
 }
 
+var permissionInfoProduct = map[PermissionProduct]struct {
+	Description string
+	Tags        []ProductTag
+}{}
+
 func (permission PermissionProduct) Tags() []ProductTag {
-	return nil
+	return slices.Clone(permissionInfoProduct[permission].Tags)
 }
 
 func (permission PermissionProduct) Description() string {
-	return ""
+	return permissionInfoProduct[permission].Description
 }
-
 type Product authz.ID
 
 type ProductLookupResult struct {

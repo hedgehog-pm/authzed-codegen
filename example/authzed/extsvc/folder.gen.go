@@ -58,7 +58,7 @@ func FolderPermissionCatalog(tags ...FolderTag) []PermissionFolder {
 	}
 
 	return slices.DeleteFunc(permissions, func(permission PermissionFolder) bool {
-		permissionTags := permission.Tags()
+		permissionTags := permissionInfoFolder[permission].Tags
 		for _, tag := range tags {
 			if !slices.Contains(permissionTags, tag) {
 				return true
@@ -68,14 +68,18 @@ func FolderPermissionCatalog(tags ...FolderTag) []PermissionFolder {
 	})
 }
 
+var permissionInfoFolder = map[PermissionFolder]struct {
+	Description string
+	Tags        []FolderTag
+}{}
+
 func (permission PermissionFolder) Tags() []FolderTag {
-	return nil
+	return slices.Clone(permissionInfoFolder[permission].Tags)
 }
 
 func (permission PermissionFolder) Description() string {
-	return ""
+	return permissionInfoFolder[permission].Description
 }
-
 const FolderViewer RelationFolder = "viewer"
 
 type FolderViewerObjects struct {

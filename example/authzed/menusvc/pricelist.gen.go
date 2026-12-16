@@ -26,7 +26,7 @@ func PricelistPermissionCatalog(tags ...PricelistTag) []PermissionPricelist {
 	}
 
 	return slices.DeleteFunc(permissions, func(permission PermissionPricelist) bool {
-		permissionTags := permission.Tags()
+		permissionTags := permissionInfoPricelist[permission].Tags
 		for _, tag := range tags {
 			if !slices.Contains(permissionTags, tag) {
 				return true
@@ -36,14 +36,18 @@ func PricelistPermissionCatalog(tags ...PricelistTag) []PermissionPricelist {
 	})
 }
 
+var permissionInfoPricelist = map[PermissionPricelist]struct {
+	Description string
+	Tags        []PricelistTag
+}{}
+
 func (permission PermissionPricelist) Tags() []PricelistTag {
-	return nil
+	return slices.Clone(permissionInfoPricelist[permission].Tags)
 }
 
 func (permission PermissionPricelist) Description() string {
-	return ""
+	return permissionInfoPricelist[permission].Description
 }
-
 const PricelistOwner RelationPricelist = "owner"
 
 type PricelistOwnerObjects struct {

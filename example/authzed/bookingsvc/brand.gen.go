@@ -29,7 +29,7 @@ func BrandPermissionCatalog(tags ...BrandTag) []PermissionBrand {
 	}
 
 	return slices.DeleteFunc(permissions, func(permission PermissionBrand) bool {
-		permissionTags := permission.Tags()
+		permissionTags := permissionInfoBrand[permission].Tags
 		for _, tag := range tags {
 			if !slices.Contains(permissionTags, tag) {
 				return true
@@ -39,14 +39,18 @@ func BrandPermissionCatalog(tags ...BrandTag) []PermissionBrand {
 	})
 }
 
+var permissionInfoBrand = map[PermissionBrand]struct {
+	Description string
+	Tags        []BrandTag
+}{}
+
 func (permission PermissionBrand) Tags() []BrandTag {
-	return nil
+	return slices.Clone(permissionInfoBrand[permission].Tags)
 }
 
 func (permission PermissionBrand) Description() string {
-	return ""
+	return permissionInfoBrand[permission].Description
 }
-
 const BrandAdmin RelationBrand = "admin"
 
 type BrandAdminObjects struct {

@@ -25,7 +25,7 @@ func CustomerPermissionCatalog(tags ...CustomerTag) []PermissionCustomer {
 	}
 
 	return slices.DeleteFunc(permissions, func(permission PermissionCustomer) bool {
-		permissionTags := permission.Tags()
+		permissionTags := permissionInfoCustomer[permission].Tags
 		for _, tag := range tags {
 			if !slices.Contains(permissionTags, tag) {
 				return true
@@ -35,14 +35,18 @@ func CustomerPermissionCatalog(tags ...CustomerTag) []PermissionCustomer {
 	})
 }
 
+var permissionInfoCustomer = map[PermissionCustomer]struct {
+	Description string
+	Tags        []CustomerTag
+}{}
+
 func (permission PermissionCustomer) Tags() []CustomerTag {
-	return nil
+	return slices.Clone(permissionInfoCustomer[permission].Tags)
 }
 
 func (permission PermissionCustomer) Description() string {
-	return ""
+	return permissionInfoCustomer[permission].Description
 }
-
 type Customer authz.ID
 
 type CustomerLookupResult struct {

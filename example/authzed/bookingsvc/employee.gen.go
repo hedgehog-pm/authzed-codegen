@@ -29,7 +29,7 @@ func EmployeePermissionCatalog(tags ...EmployeeTag) []PermissionEmployee {
 	}
 
 	return slices.DeleteFunc(permissions, func(permission PermissionEmployee) bool {
-		permissionTags := permission.Tags()
+		permissionTags := permissionInfoEmployee[permission].Tags
 		for _, tag := range tags {
 			if !slices.Contains(permissionTags, tag) {
 				return true
@@ -39,14 +39,18 @@ func EmployeePermissionCatalog(tags ...EmployeeTag) []PermissionEmployee {
 	})
 }
 
+var permissionInfoEmployee = map[PermissionEmployee]struct {
+	Description string
+	Tags        []EmployeeTag
+}{}
+
 func (permission PermissionEmployee) Tags() []EmployeeTag {
-	return nil
+	return slices.Clone(permissionInfoEmployee[permission].Tags)
 }
 
 func (permission PermissionEmployee) Description() string {
-	return ""
+	return permissionInfoEmployee[permission].Description
 }
-
 const EmployeeAccount RelationEmployee = "account"
 
 type EmployeeAccountObjects struct {

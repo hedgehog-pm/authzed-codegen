@@ -25,7 +25,7 @@ func RolePermissionCatalog(tags ...RoleTag) []PermissionRole {
 	}
 
 	return slices.DeleteFunc(permissions, func(permission PermissionRole) bool {
-		permissionTags := permission.Tags()
+		permissionTags := permissionInfoRole[permission].Tags
 		for _, tag := range tags {
 			if !slices.Contains(permissionTags, tag) {
 				return true
@@ -35,14 +35,18 @@ func RolePermissionCatalog(tags ...RoleTag) []PermissionRole {
 	})
 }
 
+var permissionInfoRole = map[PermissionRole]struct {
+	Description string
+	Tags        []RoleTag
+}{}
+
 func (permission PermissionRole) Tags() []RoleTag {
-	return nil
+	return slices.Clone(permissionInfoRole[permission].Tags)
 }
 
 func (permission PermissionRole) Description() string {
-	return ""
+	return permissionInfoRole[permission].Description
 }
-
 type Role authz.ID
 
 type RoleLookupResult struct {

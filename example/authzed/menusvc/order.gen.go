@@ -26,7 +26,7 @@ func OrderPermissionCatalog(tags ...OrderTag) []PermissionOrder {
 	}
 
 	return slices.DeleteFunc(permissions, func(permission PermissionOrder) bool {
-		permissionTags := permission.Tags()
+		permissionTags := permissionInfoOrder[permission].Tags
 		for _, tag := range tags {
 			if !slices.Contains(permissionTags, tag) {
 				return true
@@ -36,14 +36,18 @@ func OrderPermissionCatalog(tags ...OrderTag) []PermissionOrder {
 	})
 }
 
+var permissionInfoOrder = map[PermissionOrder]struct {
+	Description string
+	Tags        []OrderTag
+}{}
+
 func (permission PermissionOrder) Tags() []OrderTag {
-	return nil
+	return slices.Clone(permissionInfoOrder[permission].Tags)
 }
 
 func (permission PermissionOrder) Description() string {
-	return ""
+	return permissionInfoOrder[permission].Description
 }
-
 const OrderCreator RelationOrder = "creator"
 
 type OrderCreatorObjects struct {

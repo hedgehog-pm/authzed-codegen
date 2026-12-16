@@ -29,7 +29,7 @@ func DocumentPermissionCatalog(tags ...DocumentTag) []PermissionDocument {
 	}
 
 	return slices.DeleteFunc(permissions, func(permission PermissionDocument) bool {
-		permissionTags := permission.Tags()
+		permissionTags := permissionInfoDocument[permission].Tags
 		for _, tag := range tags {
 			if !slices.Contains(permissionTags, tag) {
 				return true
@@ -39,14 +39,18 @@ func DocumentPermissionCatalog(tags ...DocumentTag) []PermissionDocument {
 	})
 }
 
+var permissionInfoDocument = map[PermissionDocument]struct {
+	Description string
+	Tags        []DocumentTag
+}{}
+
 func (permission PermissionDocument) Tags() []DocumentTag {
-	return nil
+	return slices.Clone(permissionInfoDocument[permission].Tags)
 }
 
 func (permission PermissionDocument) Description() string {
-	return ""
+	return permissionInfoDocument[permission].Description
 }
-
 const DocumentParent RelationDocument = "parent"
 
 type DocumentParentObjects struct {

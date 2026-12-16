@@ -27,7 +27,7 @@ func ArticlePermissionCatalog(tags ...ArticleTag) []PermissionArticle {
 	}
 
 	return slices.DeleteFunc(permissions, func(permission PermissionArticle) bool {
-		permissionTags := permission.Tags()
+		permissionTags := permissionInfoArticle[permission].Tags
 		for _, tag := range tags {
 			if !slices.Contains(permissionTags, tag) {
 				return true
@@ -37,14 +37,18 @@ func ArticlePermissionCatalog(tags ...ArticleTag) []PermissionArticle {
 	})
 }
 
+var permissionInfoArticle = map[PermissionArticle]struct {
+	Description string
+	Tags        []ArticleTag
+}{}
+
 func (permission PermissionArticle) Tags() []ArticleTag {
-	return nil
+	return slices.Clone(permissionInfoArticle[permission].Tags)
 }
 
 func (permission PermissionArticle) Description() string {
-	return ""
+	return permissionInfoArticle[permission].Description
 }
-
 const ArticleAuthor RelationArticle = "author"
 
 type ArticleAuthorObjects struct {

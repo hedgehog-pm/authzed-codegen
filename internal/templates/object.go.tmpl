@@ -31,7 +31,7 @@ func {{ $typeName }}PermissionCatalog(tags ...{{ $typeName }}Tag) []Permission{{
   }
 
   return slices.DeleteFunc(permissions, func(permission Permission{{ $typeName }}) bool {
-    permissionTags := permission.Tags()
+    permissionTags := permissionInfo{{ $typeName }}[permission].Tags
     for _, tag := range tags {
       if !slices.Contains(permissionTags, tag) {
         return true
@@ -41,26 +41,25 @@ func {{ $typeName }}PermissionCatalog(tags ...{{ $typeName }}Tag) []Permission{{
   })
 }
 
-func (permission Permission{{ $typeName }}) Tags() []{{ $typeName }}Tag {
-{{ if .PermissionTags }}  switch permission {
-{{ range .Permissions }}{{ if .Tags }}  case {{ $typeName }}{{ snakeToPascal .Name }}:
-    return []{{ $typeName }}Tag{ {{ range .Tags }}{{ $typeName }}Tag{{ snakeToPascal . }}, {{ end }}}
-{{ end }}{{ end }}  default:
-    return nil
-  }
-{{ else }}  return nil
-{{ end }}}
+var permissionInfo{{ $typeName }} = map[Permission{{ $typeName }}]struct {
+  Description string
+  Tags []{{ $typeName }}Tag
+}{
+{{- range .Permissions }}{{ if or .Description .Tags }}
+  {{ $typeName }}{{ snakeToPascal .Name }}: {
+    Description: {{ printf "%q" .Description }},
+{{ if .Tags }}    Tags: []{{ $typeName }}Tag{ {{ range .Tags }}{{ $typeName }}Tag{{ snakeToPascal . }}, {{ end }}},
+{{ end }}  },
+{{- end }}{{ end }}
+}
 
-{{ $hasDescriptions := false }}{{ range .Permissions }}{{ if .Description }}{{ $hasDescriptions = true }}{{ end }}{{ end -}}
+func (permission Permission{{ $typeName }}) Tags() []{{ $typeName }}Tag {
+  return slices.Clone(permissionInfo{{ $typeName }}[permission].Tags)
+}
+
 func (permission Permission{{ $typeName }}) Description() string {
-{{ if $hasDescriptions }}  switch permission {
-{{ range .Permissions }}{{ if .Description }}  case {{ $typeName }}{{ snakeToPascal .Name }}:
-    return {{ printf "%q" .Description }}
-{{ end }}{{ end }}  default:
-    return ""
-  }
-{{ else }}  return ""
-{{ end }}}
+  return permissionInfo{{ $typeName }}[permission].Description
+}
 
 {{ range $rel := .Relations }}const {{ $typeName }}{{ snakeToPascal $rel.Name }} Relation{{ $typeName }} = "{{ $rel.Name }}"
 type {{ $typeName }}{{ snakeToPascal $rel.Name }}Objects struct {
