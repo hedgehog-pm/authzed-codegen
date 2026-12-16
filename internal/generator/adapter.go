@@ -9,6 +9,7 @@ import (
 	"github.com/authzed/spicedb/pkg/namespace"
 	core "github.com/authzed/spicedb/pkg/proto/core/v1"
 
+	"github.com/hedgehog-pm/authzed-codegen/internal/annotation"
 	"github.com/hedgehog-pm/authzed-codegen/internal/utilstr"
 )
 
@@ -49,14 +50,10 @@ type DefinitionView struct {
 
 func (d *DefinitionView) PermissionTags() []string {
 	var tags []string
-	for _, permission := range d.Permissions {
-		for _, tag := range permission.Tags {
-			if !slices.Contains(tags, tag) {
-				tags = append(tags, tag)
-			}
-		}
+	for _, p := range d.Permissions {
+		tags = append(tags, p.Annotations.Args("tag")...)
 	}
-	return tags
+	return unique(tags)
 }
 
 type RelationView struct {
@@ -118,8 +115,7 @@ type ParamSpec struct {
 
 type PermissionView struct {
 	Name        string
-	Tags        []string
-	Description string
+	Annotations annotation.List
 	// Expressions is Rewrite flattened to its leaves in schema order —
 	// the shape the resolver, walkers and templates consume.
 	Expressions []PermissionExpr
@@ -127,6 +123,46 @@ type PermissionView struct {
 	// intersection / exclusion, nested as written). It is the single
 	// lowering result; Expressions is derived from it.
 	Rewrite *PermissionNode
+}
+
+func (p *PermissionView) Tags() []string {
+	return unique(p.Annotations.Args("tag"))
+}
+
+func (p *PermissionView) Description() string {
+	args := p.Annotations.Args("description")
+	if len(args) == 0 {
+		return ""
+	}
+	return args[0]
+}
+
+func (p *PermissionView) validate() error {
+	for _, a := range p.Annotations.Find("tag") {
+		if len(a.Args) == 0 {
+			return fmt.Errorf("@tag requires arguments")
+		}
+	}
+
+	descriptions := p.Annotations.Find("description")
+	if len(descriptions) > 1 {
+		return fmt.Errorf("duplicate @description")
+	}
+	if len(descriptions) == 1 && len(descriptions[0].Args) != 1 {
+		return fmt.Errorf("@description requires one argument")
+	}
+
+	return nil
+}
+
+func unique(values []string) []string {
+	var result []string
+	for _, value := range values {
+		if !slices.Contains(result, value) {
+			result = append(result, value)
+		}
+	}
+	return result
 }
 
 type PermissionExpr struct {
@@ -658,12 +694,18 @@ func adaptPermission(r *core.Relation) (*PermissionView, error) {
 	if err != nil {
 		return nil, err
 	}
+	annotations, err := annotation.Parse(namespace.GetComments(r.GetMetadata()))
+	if err != nil {
+		return nil, fmt.Errorf("permission %q: %w", r.GetName(), err)
+	}
+
 	permission := &PermissionView{
 		Name:        r.GetName(),
+		Annotations: annotations,
 		Expressions: flattenPermissionNode(tree),
 		Rewrite:     tree,
 	}
-	if err := applyPermissionAnnotations(permission, namespace.GetComments(r.GetMetadata())); err != nil {
+	if err := permission.validate(); err != nil {
 		return nil, fmt.Errorf("permission %q: %w", r.GetName(), err)
 	}
 
