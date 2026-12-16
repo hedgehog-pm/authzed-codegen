@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -16,12 +17,35 @@ const TypeCompany authz.Type = "menusvc/company"
 type RelationCompany authz.Relation
 type PermissionCompany authz.Permission
 
-func CompanyPermissionCatalog() []PermissionCompany {
-	return []PermissionCompany{
+type CompanyTag string
+
+func CompanyPermissionCatalog(tags ...CompanyTag) []PermissionCompany {
+	permissions := []PermissionCompany{
 		CompanyManage,
 		CompanyCreateBooking,
 		CompanyCreateOrder,
 	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionCompany) bool {
+		permissionTags := permission.Tags()
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+func (permission PermissionCompany) Tags() []CompanyTag {
+	return nil
+}
+
+func (permission PermissionCompany) Description() string {
+	return ""
 }
 
 const CompanyAdmin RelationCompany = "admin"

@@ -2,9 +2,11 @@ package generator
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
+	"github.com/authzed/spicedb/pkg/namespace"
 	core "github.com/authzed/spicedb/pkg/proto/core/v1"
 
 	"github.com/hedgehog-pm/authzed-codegen/internal/utilstr"
@@ -43,6 +45,18 @@ type DefinitionView struct {
 	ObjectType  ObjectType
 	Relations   []*RelationView
 	Permissions []*PermissionView
+}
+
+func (d *DefinitionView) PermissionTags() []string {
+	var tags []string
+	for _, permission := range d.Permissions {
+		for _, tag := range permission.Tags {
+			if !slices.Contains(tags, tag) {
+				tags = append(tags, tag)
+			}
+		}
+	}
+	return tags
 }
 
 type RelationView struct {
@@ -103,7 +117,9 @@ type ParamSpec struct {
 }
 
 type PermissionView struct {
-	Name string
+	Name        string
+	Tags        []string
+	Description string
 	// Expressions is Rewrite flattened to its leaves in schema order —
 	// the shape the resolver, walkers and templates consume.
 	Expressions []PermissionExpr
@@ -642,7 +658,16 @@ func adaptPermission(r *core.Relation) (*PermissionView, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &PermissionView{Name: r.GetName(), Expressions: flattenPermissionNode(tree), Rewrite: tree}, nil
+	permission := &PermissionView{
+		Name:        r.GetName(),
+		Expressions: flattenPermissionNode(tree),
+		Rewrite:     tree,
+	}
+	if err := applyPermissionAnnotations(permission, namespace.GetComments(r.GetMetadata())); err != nil {
+		return nil, fmt.Errorf("permission %q: %w", r.GetName(), err)
+	}
+
+	return permission, nil
 }
 
 // lowerUsersetRewrite returns the rewrite's leaves in schema order. It is

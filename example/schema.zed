@@ -10,7 +10,11 @@ caveat bookingsvc/region_match(region string) {
 definition bookingsvc/booking {
 	relation owner: bookingsvc/employee
 	relation creator: bookingsvc/employee | bookingsvc/customer
+	// @tag("assignable", "booking")
+	// @description("Write bookings")
 	permission write = creator + owner + owner->manage + creator->manage
+	// @tag("assignable")
+	// @description("Change booking owner")
 	permission change_owner = creator + creator->manage
 
 	// AUZ-007 ext — exercises caveat codegen in a non-extsvc

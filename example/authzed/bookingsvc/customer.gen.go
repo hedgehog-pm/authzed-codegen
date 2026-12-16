@@ -8,12 +8,40 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 )
 
 const TypeCustomer authz.Type = "bookingsvc/customer"
 
 type RelationCustomer authz.Relation
 type PermissionCustomer authz.Permission
+
+type CustomerTag string
+
+func CustomerPermissionCatalog(tags ...CustomerTag) []PermissionCustomer {
+	permissions := []PermissionCustomer{}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionCustomer) bool {
+		permissionTags := permission.Tags()
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+func (permission PermissionCustomer) Tags() []CustomerTag {
+	return nil
+}
+
+func (permission PermissionCustomer) Description() string {
+	return ""
+}
 
 type Customer authz.ID
 

@@ -8,12 +8,40 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 )
 
 const TypeRole authz.Type = "extsvc/role"
 
 type RelationRole authz.Relation
 type PermissionRole authz.Permission
+
+type RoleTag string
+
+func RolePermissionCatalog(tags ...RoleTag) []PermissionRole {
+	permissions := []PermissionRole{}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionRole) bool {
+		permissionTags := permission.Tags()
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+func (permission PermissionRole) Tags() []RoleTag {
+	return nil
+}
+
+func (permission PermissionRole) Description() string {
+	return ""
+}
 
 type Role authz.ID
 

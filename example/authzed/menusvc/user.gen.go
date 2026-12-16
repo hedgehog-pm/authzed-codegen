@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -16,10 +17,33 @@ const TypeUser authz.Type = "menusvc/user"
 type RelationUser authz.Relation
 type PermissionUser authz.Permission
 
-func UserPermissionCatalog() []PermissionUser {
-	return []PermissionUser{
+type UserTag string
+
+func UserPermissionCatalog(tags ...UserTag) []PermissionUser {
+	permissions := []PermissionUser{
 		UserManage,
 	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionUser) bool {
+		permissionTags := permission.Tags()
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+func (permission PermissionUser) Tags() []UserTag {
+	return nil
+}
+
+func (permission PermissionUser) Description() string {
+	return ""
 }
 
 const UserBelongsCompany RelationUser = "belongs_company"

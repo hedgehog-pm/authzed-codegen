@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -16,11 +17,34 @@ const TypeEmployee authz.Type = "bookingsvc/employee"
 type RelationEmployee authz.Relation
 type PermissionEmployee authz.Permission
 
-func EmployeePermissionCatalog() []PermissionEmployee {
-	return []PermissionEmployee{
+type EmployeeTag string
+
+func EmployeePermissionCatalog(tags ...EmployeeTag) []PermissionEmployee {
+	permissions := []PermissionEmployee{
 		EmployeeManage,
 		EmployeeView,
 	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionEmployee) bool {
+		permissionTags := permission.Tags()
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+func (permission PermissionEmployee) Tags() []EmployeeTag {
+	return nil
+}
+
+func (permission PermissionEmployee) Description() string {
+	return ""
 }
 
 const EmployeeAccount RelationEmployee = "account"

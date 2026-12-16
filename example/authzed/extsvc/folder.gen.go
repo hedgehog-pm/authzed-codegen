@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -16,8 +17,10 @@ const TypeFolder authz.Type = "extsvc/folder"
 type RelationFolder authz.Relation
 type PermissionFolder authz.Permission
 
-func FolderPermissionCatalog() []PermissionFolder {
-	return []PermissionFolder{
+type FolderTag string
+
+func FolderPermissionCatalog(tags ...FolderTag) []PermissionFolder {
+	permissions := []PermissionFolder{
 		FolderBrowse,
 		FolderTenantedBrowse,
 		FolderGuardedBrowse,
@@ -50,6 +53,27 @@ func FolderPermissionCatalog() []PermissionFolder {
 		FolderAncestorOrSelf,
 		FolderNestedAccess,
 	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionFolder) bool {
+		permissionTags := permission.Tags()
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+func (permission PermissionFolder) Tags() []FolderTag {
+	return nil
+}
+
+func (permission PermissionFolder) Description() string {
+	return ""
 }
 
 const FolderViewer RelationFolder = "viewer"

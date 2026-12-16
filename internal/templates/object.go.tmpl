@@ -5,6 +5,7 @@ package {{ packageName .ObjectType.Prefix }}
 import (
   "github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 
+  "slices"
   {{ $countRels := len .Relations }}{{ $isSubj := isSubjectType (print .ObjectType.Prefix "/" .ObjectType.Name) }}{{ if or (gt $countRels 0) $isSubj }}"context"
 {{ end }}{{ if gt $countRels 0 }}  "time"
 {{ end }}{{ if $isSubj }}  "errors"
@@ -15,13 +16,53 @@ const Type{{ $typeName }} authz.Type = "{{ $objectType }}"
 type Relation{{ $typeName }} authz.Relation
 type Permission{{ $typeName }} authz.Permission
 
-{{ if .Permissions }}func {{ $typeName }}PermissionCatalog() []Permission{{ $typeName }} {
-  return []Permission{{ $typeName }}{
+type {{ $typeName }}Tag string
+{{ with .PermissionTags }}
+const (
+{{ range . }}  {{ $typeName }}Tag{{ snakeToPascal . }} {{ $typeName }}Tag = {{ printf "%q" . }}
+{{ end }})
+{{ end }}
+func {{ $typeName }}PermissionCatalog(tags ...{{ $typeName }}Tag) []Permission{{ $typeName }} {
+  permissions := []Permission{{ $typeName }}{
 {{ range .Permissions }}    {{ $typeName }}{{ snakeToPascal .Name }},
 {{ end }}  }
+  if len(tags) == 0 {
+    return permissions
+  }
+
+  return slices.DeleteFunc(permissions, func(permission Permission{{ $typeName }}) bool {
+    permissionTags := permission.Tags()
+    for _, tag := range tags {
+      if !slices.Contains(permissionTags, tag) {
+        return true
+      }
+    }
+    return false
+  })
 }
 
-{{ end -}}{{ range $rel := .Relations }}const {{ $typeName }}{{ snakeToPascal $rel.Name }} Relation{{ $typeName }} = "{{ $rel.Name }}"
+func (permission Permission{{ $typeName }}) Tags() []{{ $typeName }}Tag {
+{{ if .PermissionTags }}  switch permission {
+{{ range .Permissions }}{{ if .Tags }}  case {{ $typeName }}{{ snakeToPascal .Name }}:
+    return []{{ $typeName }}Tag{ {{ range .Tags }}{{ $typeName }}Tag{{ snakeToPascal . }}, {{ end }}}
+{{ end }}{{ end }}  default:
+    return nil
+  }
+{{ else }}  return nil
+{{ end }}}
+
+{{ $hasDescriptions := false }}{{ range .Permissions }}{{ if .Description }}{{ $hasDescriptions = true }}{{ end }}{{ end -}}
+func (permission Permission{{ $typeName }}) Description() string {
+{{ if $hasDescriptions }}  switch permission {
+{{ range .Permissions }}{{ if .Description }}  case {{ $typeName }}{{ snakeToPascal .Name }}:
+    return {{ printf "%q" .Description }}
+{{ end }}{{ end }}  default:
+    return ""
+  }
+{{ else }}  return ""
+{{ end }}}
+
+{{ range $rel := .Relations }}const {{ $typeName }}{{ snakeToPascal $rel.Name }} Relation{{ $typeName }} = "{{ $rel.Name }}"
 type {{ $typeName }}{{ snakeToPascal $rel.Name }}Objects struct {
 {{ range $idx, $relType := $rel.AllowedTypes }}  {{ $relType.IDFieldName }} []{{ typeName $relType.Namespace }}
 {{ end }}{{ if anyWildcard $rel.AllowedTypes }}  Wildcards {{ $typeName }}{{ snakeToPascal $rel.Name }}Wildcards
