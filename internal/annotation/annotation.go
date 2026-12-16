@@ -38,7 +38,7 @@ func (l List) Has(name string) bool {
 	return slices.ContainsFunc(l, func(a Annotation) bool { return a.Name == name })
 }
 
-func (l List) All(name string) List {
+func (l List) Find(name string) List {
 	var out List
 	for _, a := range l {
 		if a.Name == name {
@@ -50,7 +50,7 @@ func (l List) All(name string) List {
 
 func (l List) Args(name string) []string {
 	var out []string
-	for _, a := range l.All(name) {
+	for _, a := range l.Find(name) {
 		out = append(out, a.Args...)
 	}
 	return out

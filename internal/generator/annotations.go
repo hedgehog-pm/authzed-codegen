@@ -16,7 +16,7 @@ func applyPermissionAnnotations(permission *PermissionView, comments []string) e
 		return err
 	}
 
-	for _, a := range annotations.All("tag") {
+	for _, a := range annotations.Find("tag") {
 		if len(a.Args) == 0 {
 			return fmt.Errorf("@tag requires at least one tag")
 		}
@@ -30,7 +30,7 @@ func applyPermissionAnnotations(permission *PermissionView, comments []string) e
 		}
 	}
 
-	descriptions := annotations.All("description")
+	descriptions := annotations.Find("description")
 	if len(descriptions) > 0 {
 		if len(descriptions) != 1 || len(descriptions[0].Args) != 1 {
 			return fmt.Errorf("@description requires exactly one string and may only be specified once")
