@@ -4,6 +4,8 @@ package menusvc
 
 import (
 	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
+
+	"slices"
 )
 
 const TypeProduct authz.Type = "menusvc/product"
@@ -11,6 +13,37 @@ const TypeProduct authz.Type = "menusvc/product"
 type RelationProduct authz.Relation
 type PermissionProduct authz.Permission
 
+type ProductTag string
+
+func ProductPermissionCatalog(tags ...ProductTag) []PermissionProduct {
+	permissions := []PermissionProduct{}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionProduct) bool {
+		permissionTags := permissionInfoProduct[permission].Tags
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+var permissionInfoProduct = map[PermissionProduct]struct {
+	Description string
+	Tags        []ProductTag
+}{}
+
+func (permission PermissionProduct) Tags() []ProductTag {
+	return slices.Clone(permissionInfoProduct[permission].Tags)
+}
+
+func (permission PermissionProduct) Description() string {
+	return permissionInfoProduct[permission].Description
+}
 type Product authz.ID
 
 type ProductLookupResult struct {

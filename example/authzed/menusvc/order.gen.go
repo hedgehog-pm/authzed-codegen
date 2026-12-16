@@ -6,6 +6,7 @@ import (
 	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 
 	"context"
+	"slices"
 	"time"
 )
 
@@ -14,6 +15,39 @@ const TypeOrder authz.Type = "menusvc/order"
 type RelationOrder authz.Relation
 type PermissionOrder authz.Permission
 
+type OrderTag string
+
+func OrderPermissionCatalog(tags ...OrderTag) []PermissionOrder {
+	permissions := []PermissionOrder{
+		OrderWrite,
+	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionOrder) bool {
+		permissionTags := permissionInfoOrder[permission].Tags
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+var permissionInfoOrder = map[PermissionOrder]struct {
+	Description string
+	Tags        []OrderTag
+}{}
+
+func (permission PermissionOrder) Tags() []OrderTag {
+	return slices.Clone(permissionInfoOrder[permission].Tags)
+}
+
+func (permission PermissionOrder) Description() string {
+	return permissionInfoOrder[permission].Description
+}
 const OrderCreator RelationOrder = "creator"
 
 type OrderCreatorObjects struct {

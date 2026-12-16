@@ -2,11 +2,15 @@ package generator
 
 import (
 	"fmt"
+	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
+	"github.com/authzed/spicedb/pkg/namespace"
 	core "github.com/authzed/spicedb/pkg/proto/core/v1"
 
+	"github.com/hedgehog-pm/authzed-codegen/internal/annotation"
 	"github.com/hedgehog-pm/authzed-codegen/internal/utilstr"
 )
 
@@ -43,6 +47,14 @@ type DefinitionView struct {
 	ObjectType  ObjectType
 	Relations   []*RelationView
 	Permissions []*PermissionView
+}
+
+func (d *DefinitionView) PermissionTags() []string {
+	var tags []string
+	for _, p := range d.Permissions {
+		tags = append(tags, p.Annotations.Args("tag")...)
+	}
+	return unique(tags)
 }
 
 type RelationView struct {
@@ -103,7 +115,8 @@ type ParamSpec struct {
 }
 
 type PermissionView struct {
-	Name string
+	Name        string
+	Annotations annotation.List
 	// Expressions is Rewrite flattened to its leaves in schema order —
 	// the shape the resolver, walkers and templates consume.
 	Expressions []PermissionExpr
@@ -111,6 +124,39 @@ type PermissionView struct {
 	// intersection / exclusion, nested as written). It is the single
 	// lowering result; Expressions is derived from it.
 	Rewrite *PermissionNode
+}
+
+func (p *PermissionView) Tags() []string {
+	return unique(p.Annotations.Args("tag"))
+}
+
+func (p *PermissionView) Description() string {
+	args := p.Annotations.Args("description")
+	if len(args) == 0 {
+		return ""
+	}
+	return args[0]
+}
+
+var tagPattern = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z][a-z0-9]*)*$`)
+
+func (p *PermissionView) validate() error {
+	for _, tag := range p.Annotations.Args("tag") {
+		if !tagPattern.MatchString(tag) {
+			return fmt.Errorf("@tag: %q must be lower_snake_case", tag)
+		}
+	}
+	return nil
+}
+
+func unique(values []string) []string {
+	var result []string
+	for _, value := range values {
+		if !slices.Contains(result, value) {
+			result = append(result, value)
+		}
+	}
+	return result
 }
 
 type PermissionExpr struct {
@@ -642,7 +688,22 @@ func adaptPermission(r *core.Relation) (*PermissionView, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &PermissionView{Name: r.GetName(), Expressions: flattenPermissionNode(tree), Rewrite: tree}, nil
+	annotations, err := annotation.Parse(namespace.GetComments(r.GetMetadata()))
+	if err != nil {
+		return nil, fmt.Errorf("permission %q: %w", r.GetName(), err)
+	}
+
+	permission := &PermissionView{
+		Name:        r.GetName(),
+		Annotations: annotations,
+		Expressions: flattenPermissionNode(tree),
+		Rewrite:     tree,
+	}
+	if err := permission.validate(); err != nil {
+		return nil, fmt.Errorf("permission %q: %w", r.GetName(), err)
+	}
+
+	return permission, nil
 }
 
 // lowerUsersetRewrite returns the rewrite's leaves in schema order. It is

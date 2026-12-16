@@ -6,6 +6,7 @@ import (
 	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 
 	"context"
+	"slices"
 	"time"
 )
 
@@ -14,6 +15,39 @@ const TypeTable authz.Type = "menusvc/table"
 type RelationTable authz.Relation
 type PermissionTable authz.Permission
 
+type TableTag string
+
+func TablePermissionCatalog(tags ...TableTag) []PermissionTable {
+	permissions := []PermissionTable{
+		TableWrite,
+	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionTable) bool {
+		permissionTags := permissionInfoTable[permission].Tags
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+var permissionInfoTable = map[PermissionTable]struct {
+	Description string
+	Tags        []TableTag
+}{}
+
+func (permission PermissionTable) Tags() []TableTag {
+	return slices.Clone(permissionInfoTable[permission].Tags)
+}
+
+func (permission PermissionTable) Description() string {
+	return permissionInfoTable[permission].Description
+}
 const TableOwner RelationTable = "owner"
 
 type TableOwnerObjects struct {

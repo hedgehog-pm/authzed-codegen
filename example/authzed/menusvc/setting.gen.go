@@ -6,6 +6,7 @@ import (
 	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 
 	"context"
+	"slices"
 	"time"
 )
 
@@ -14,6 +15,39 @@ const TypeSetting authz.Type = "menusvc/setting"
 type RelationSetting authz.Relation
 type PermissionSetting authz.Permission
 
+type SettingTag string
+
+func SettingPermissionCatalog(tags ...SettingTag) []PermissionSetting {
+	permissions := []PermissionSetting{
+		SettingWrite,
+	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionSetting) bool {
+		permissionTags := permissionInfoSetting[permission].Tags
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+var permissionInfoSetting = map[PermissionSetting]struct {
+	Description string
+	Tags        []SettingTag
+}{}
+
+func (permission PermissionSetting) Tags() []SettingTag {
+	return slices.Clone(permissionInfoSetting[permission].Tags)
+}
+
+func (permission PermissionSetting) Description() string {
+	return permissionInfoSetting[permission].Description
+}
 const SettingOwner RelationSetting = "owner"
 
 type SettingOwnerObjects struct {

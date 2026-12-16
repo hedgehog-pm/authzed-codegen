@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -16,6 +17,40 @@ const TypeBrand authz.Type = "bookingsvc/brand"
 type RelationBrand authz.Relation
 type PermissionBrand authz.Permission
 
+type BrandTag string
+
+func BrandPermissionCatalog(tags ...BrandTag) []PermissionBrand {
+	permissions := []PermissionBrand{
+		BrandManage,
+		BrandCreateBooking,
+	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionBrand) bool {
+		permissionTags := permissionInfoBrand[permission].Tags
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+var permissionInfoBrand = map[PermissionBrand]struct {
+	Description string
+	Tags        []BrandTag
+}{}
+
+func (permission PermissionBrand) Tags() []BrandTag {
+	return slices.Clone(permissionInfoBrand[permission].Tags)
+}
+
+func (permission PermissionBrand) Description() string {
+	return permissionInfoBrand[permission].Description
+}
 const BrandAdmin RelationBrand = "admin"
 
 type BrandAdminObjects struct {

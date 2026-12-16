@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 )
 
 const TypeCustomer authz.Type = "menusvc/customer"
@@ -15,6 +16,37 @@ const TypeCustomer authz.Type = "menusvc/customer"
 type RelationCustomer authz.Relation
 type PermissionCustomer authz.Permission
 
+type CustomerTag string
+
+func CustomerPermissionCatalog(tags ...CustomerTag) []PermissionCustomer {
+	permissions := []PermissionCustomer{}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionCustomer) bool {
+		permissionTags := permissionInfoCustomer[permission].Tags
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+var permissionInfoCustomer = map[PermissionCustomer]struct {
+	Description string
+	Tags        []CustomerTag
+}{}
+
+func (permission PermissionCustomer) Tags() []CustomerTag {
+	return slices.Clone(permissionInfoCustomer[permission].Tags)
+}
+
+func (permission PermissionCustomer) Description() string {
+	return permissionInfoCustomer[permission].Description
+}
 type Customer authz.ID
 
 type CustomerLookupResult struct {

@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 )
 
 const TypeGroup authz.Type = "extsvc/group"
@@ -15,6 +16,37 @@ const TypeGroup authz.Type = "extsvc/group"
 type RelationGroup authz.Relation
 type PermissionGroup authz.Permission
 
+type GroupTag string
+
+func GroupPermissionCatalog(tags ...GroupTag) []PermissionGroup {
+	permissions := []PermissionGroup{}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionGroup) bool {
+		permissionTags := permissionInfoGroup[permission].Tags
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+var permissionInfoGroup = map[PermissionGroup]struct {
+	Description string
+	Tags        []GroupTag
+}{}
+
+func (permission PermissionGroup) Tags() []GroupTag {
+	return slices.Clone(permissionInfoGroup[permission].Tags)
+}
+
+func (permission PermissionGroup) Description() string {
+	return permissionInfoGroup[permission].Description
+}
 type Group authz.ID
 
 type GroupLookupResult struct {

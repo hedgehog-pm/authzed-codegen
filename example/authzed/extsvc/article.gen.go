@@ -6,6 +6,7 @@ import (
 	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 
 	"context"
+	"slices"
 	"time"
 )
 
@@ -14,6 +15,40 @@ const TypeArticle authz.Type = "extsvc/article"
 type RelationArticle authz.Relation
 type PermissionArticle authz.Permission
 
+type ArticleTag string
+
+func ArticlePermissionCatalog(tags ...ArticleTag) []PermissionArticle {
+	permissions := []PermissionArticle{
+		ArticleEditor,
+		ArticleAuthorOnly,
+	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionArticle) bool {
+		permissionTags := permissionInfoArticle[permission].Tags
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+var permissionInfoArticle = map[PermissionArticle]struct {
+	Description string
+	Tags        []ArticleTag
+}{}
+
+func (permission PermissionArticle) Tags() []ArticleTag {
+	return slices.Clone(permissionInfoArticle[permission].Tags)
+}
+
+func (permission PermissionArticle) Description() string {
+	return permissionInfoArticle[permission].Description
+}
 const ArticleAuthor RelationArticle = "author"
 
 type ArticleAuthorObjects struct {

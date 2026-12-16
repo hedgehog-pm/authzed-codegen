@@ -6,6 +6,7 @@ import (
 	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 
 	"context"
+	"slices"
 	"time"
 )
 
@@ -14,6 +15,42 @@ const TypeDocument authz.Type = "extsvc/document"
 type RelationDocument authz.Relation
 type PermissionDocument authz.Permission
 
+type DocumentTag string
+
+func DocumentPermissionCatalog(tags ...DocumentTag) []PermissionDocument {
+	permissions := []PermissionDocument{
+		DocumentView,
+		DocumentEdit,
+		DocumentAdmin,
+		DocumentInheritedCollab,
+	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionDocument) bool {
+		permissionTags := permissionInfoDocument[permission].Tags
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+var permissionInfoDocument = map[PermissionDocument]struct {
+	Description string
+	Tags        []DocumentTag
+}{}
+
+func (permission PermissionDocument) Tags() []DocumentTag {
+	return slices.Clone(permissionInfoDocument[permission].Tags)
+}
+
+func (permission PermissionDocument) Description() string {
+	return permissionInfoDocument[permission].Description
+}
 const DocumentParent RelationDocument = "parent"
 
 type DocumentParentObjects struct {

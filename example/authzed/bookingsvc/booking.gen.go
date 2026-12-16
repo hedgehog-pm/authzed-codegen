@@ -6,6 +6,7 @@ import (
 	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 
 	"context"
+	"slices"
 	"time"
 )
 
@@ -14,6 +15,55 @@ const TypeBooking authz.Type = "bookingsvc/booking"
 type RelationBooking authz.Relation
 type PermissionBooking authz.Permission
 
+type BookingTag string
+
+const (
+	BookingTagAssignable BookingTag = "assignable"
+	BookingTagBooking    BookingTag = "booking"
+)
+
+func BookingPermissionCatalog(tags ...BookingTag) []PermissionBooking {
+	permissions := []PermissionBooking{
+		BookingWrite,
+		BookingChangeOwner,
+		BookingRegionalWrite,
+	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionBooking) bool {
+		permissionTags := permissionInfoBooking[permission].Tags
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+var permissionInfoBooking = map[PermissionBooking]struct {
+	Description string
+	Tags        []BookingTag
+}{
+	BookingWrite: {
+		Description: "Write bookings",
+		Tags:        []BookingTag{BookingTagAssignable, BookingTagBooking},
+	},
+	BookingChangeOwner: {
+		Description: "Change booking owner",
+		Tags:        []BookingTag{BookingTagAssignable},
+	},
+}
+
+func (permission PermissionBooking) Tags() []BookingTag {
+	return slices.Clone(permissionInfoBooking[permission].Tags)
+}
+
+func (permission PermissionBooking) Description() string {
+	return permissionInfoBooking[permission].Description
+}
 const BookingOwner RelationBooking = "owner"
 
 type BookingOwnerObjects struct {

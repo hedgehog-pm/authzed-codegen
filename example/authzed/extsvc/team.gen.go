@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -16,6 +17,39 @@ const TypeTeam authz.Type = "extsvc/team"
 type RelationTeam authz.Relation
 type PermissionTeam authz.Permission
 
+type TeamTag string
+
+func TeamPermissionCatalog(tags ...TeamTag) []PermissionTeam {
+	permissions := []PermissionTeam{
+		TeamAdmin,
+	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionTeam) bool {
+		permissionTags := permissionInfoTeam[permission].Tags
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+var permissionInfoTeam = map[PermissionTeam]struct {
+	Description string
+	Tags        []TeamTag
+}{}
+
+func (permission PermissionTeam) Tags() []TeamTag {
+	return slices.Clone(permissionInfoTeam[permission].Tags)
+}
+
+func (permission PermissionTeam) Description() string {
+	return permissionInfoTeam[permission].Description
+}
 const TeamOwner RelationTeam = "owner"
 
 type TeamOwnerObjects struct {

@@ -6,6 +6,7 @@ import (
 	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 
 	"context"
+	"slices"
 	"time"
 )
 
@@ -14,6 +15,39 @@ const TypePricelist authz.Type = "menusvc/pricelist"
 type RelationPricelist authz.Relation
 type PermissionPricelist authz.Permission
 
+type PricelistTag string
+
+func PricelistPermissionCatalog(tags ...PricelistTag) []PermissionPricelist {
+	permissions := []PermissionPricelist{
+		PricelistWrite,
+	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionPricelist) bool {
+		permissionTags := permissionInfoPricelist[permission].Tags
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+var permissionInfoPricelist = map[PermissionPricelist]struct {
+	Description string
+	Tags        []PricelistTag
+}{}
+
+func (permission PermissionPricelist) Tags() []PricelistTag {
+	return slices.Clone(permissionInfoPricelist[permission].Tags)
+}
+
+func (permission PermissionPricelist) Description() string {
+	return permissionInfoPricelist[permission].Description
+}
 const PricelistOwner RelationPricelist = "owner"
 
 type PricelistOwnerObjects struct {

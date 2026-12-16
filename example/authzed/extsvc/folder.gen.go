@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -16,6 +17,69 @@ const TypeFolder authz.Type = "extsvc/folder"
 type RelationFolder authz.Relation
 type PermissionFolder authz.Permission
 
+type FolderTag string
+
+func FolderPermissionCatalog(tags ...FolderTag) []PermissionFolder {
+	permissions := []PermissionFolder{
+		FolderBrowse,
+		FolderTenantedBrowse,
+		FolderGuardedBrowse,
+		FolderAct,
+		FolderCollaborate,
+		FolderRateCheck,
+		FolderScoreCheck,
+		FolderTokenCheck,
+		FolderVersionCheckPerm,
+		FolderMatrixCheckPerm,
+		FolderDurationCheck,
+		FolderDeadlineCheck,
+		FolderSubnetCheck,
+		FolderMultiCheck,
+		FolderViaGatedRoot,
+		FolderEliteAccess,
+		FolderScoredMinusToken,
+		FolderExpiringBrowse,
+		FolderGatedTokenCheck,
+		FolderPublicBrowse,
+		FolderPublicGatedCheck,
+		FolderCollabView,
+		FolderMixedBrowse,
+		FolderGatedCollabView,
+		FolderTempCollabView,
+		FolderAnyVia,
+		FolderAllVia,
+		FolderGatedAllVia,
+		FolderMixedAll,
+		FolderAncestorOrSelf,
+		FolderNestedAccess,
+	}
+	if len(tags) == 0 {
+		return permissions
+	}
+
+	return slices.DeleteFunc(permissions, func(permission PermissionFolder) bool {
+		permissionTags := permissionInfoFolder[permission].Tags
+		for _, tag := range tags {
+			if !slices.Contains(permissionTags, tag) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+var permissionInfoFolder = map[PermissionFolder]struct {
+	Description string
+	Tags        []FolderTag
+}{}
+
+func (permission PermissionFolder) Tags() []FolderTag {
+	return slices.Clone(permissionInfoFolder[permission].Tags)
+}
+
+func (permission PermissionFolder) Description() string {
+	return permissionInfoFolder[permission].Description
+}
 const FolderViewer RelationFolder = "viewer"
 
 type FolderViewerObjects struct {

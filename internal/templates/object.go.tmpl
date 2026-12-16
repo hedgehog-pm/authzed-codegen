@@ -5,6 +5,7 @@ package {{ packageName .ObjectType.Prefix }}
 import (
   "github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 
+  "slices"
   {{ $countRels := len .Relations }}{{ $isSubj := isSubjectType (print .ObjectType.Prefix "/" .ObjectType.Name) }}{{ if or (gt $countRels 0) $isSubj }}"context"
 {{ end }}{{ if gt $countRels 0 }}  "time"
 {{ end }}{{ if $isSubj }}  "errors"
@@ -14,6 +15,51 @@ import (
 const Type{{ $typeName }} authz.Type = "{{ $objectType }}"
 type Relation{{ $typeName }} authz.Relation
 type Permission{{ $typeName }} authz.Permission
+
+type {{ $typeName }}Tag string
+{{ with .PermissionTags }}
+const (
+{{ range . }}  {{ $typeName }}Tag{{ snakeToPascal . }} {{ $typeName }}Tag = {{ printf "%q" . }}
+{{ end }})
+{{ end }}
+func {{ $typeName }}PermissionCatalog(tags ...{{ $typeName }}Tag) []Permission{{ $typeName }} {
+  permissions := []Permission{{ $typeName }}{
+{{ range .Permissions }}    {{ $typeName }}{{ snakeToPascal .Name }},
+{{ end }}  }
+  if len(tags) == 0 {
+    return permissions
+  }
+
+  return slices.DeleteFunc(permissions, func(permission Permission{{ $typeName }}) bool {
+    permissionTags := permissionInfo{{ $typeName }}[permission].Tags
+    for _, tag := range tags {
+      if !slices.Contains(permissionTags, tag) {
+        return true
+      }
+    }
+    return false
+  })
+}
+
+var permissionInfo{{ $typeName }} = map[Permission{{ $typeName }}]struct {
+  Description string
+  Tags []{{ $typeName }}Tag
+}{
+{{- range .Permissions }}{{ if or .Description .Tags }}
+  {{ $typeName }}{{ snakeToPascal .Name }}: {
+    Description: {{ printf "%q" .Description }},
+{{ if .Tags }}    Tags: []{{ $typeName }}Tag{ {{ range .Tags }}{{ $typeName }}Tag{{ snakeToPascal . }}, {{ end }}},
+{{ end }}  },
+{{- end }}{{ end }}
+}
+
+func (permission Permission{{ $typeName }}) Tags() []{{ $typeName }}Tag {
+  return slices.Clone(permissionInfo{{ $typeName }}[permission].Tags)
+}
+
+func (permission Permission{{ $typeName }}) Description() string {
+  return permissionInfo{{ $typeName }}[permission].Description
+}
 
 {{ range $rel := .Relations }}const {{ $typeName }}{{ snakeToPascal $rel.Name }} Relation{{ $typeName }} = "{{ $rel.Name }}"
 type {{ $typeName }}{{ snakeToPascal $rel.Name }}Objects struct {
