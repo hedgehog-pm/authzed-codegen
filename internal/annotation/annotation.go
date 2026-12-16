@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-var re = regexp.MustCompile(`^@([a-zA-Z_]\w*)(?:\((.*)\))?$`)
+var re = regexp.MustCompile(`(?m)^[/* \t]*@(\w+)(?:\((.*)\))?[ \t\r]*$`)
 
 type Annotation struct {
 	Name string
@@ -20,35 +20,15 @@ type List []Annotation
 func Parse(comments []string) (List, error) {
 	var list List
 
-	for _, comment := range comments {
-		for _, line := range strings.Split(comment, "\n") {
-			line = strings.TrimSpace(line)
-			line = strings.TrimSpace(strings.TrimSuffix(strings.TrimLeft(line, "/* \t"), "*/"))
-			if !strings.HasPrefix(line, "@") {
-				continue
-			}
+	for _, m := range re.FindAllStringSubmatch(strings.Join(comments, "\n"), -1) {
+		name, rawArgs := m[1], m[2]
 
-			match := re.FindStringSubmatch(line)
-			if match == nil {
-				return nil, fmt.Errorf("invalid annotation %q", line)
-			}
-
-			a := Annotation{Name: match[1]}
-			if match[2] != "" {
-				var values []*string
-				if err := json.Unmarshal([]byte("["+match[2]+"]"), &values); err != nil {
-					return nil, fmt.Errorf("@%s: %w", a.Name, err)
-				}
-				for _, value := range values {
-					if value == nil {
-						return nil, fmt.Errorf("@%s: expected string argument", a.Name)
-					}
-					a.Args = append(a.Args, *value)
-				}
-			}
-
-			list = append(list, a)
+		var args []string
+		if err := json.Unmarshal([]byte("["+rawArgs+"]"), &args); err != nil {
+			return nil, fmt.Errorf("@%s: %w", name, err)
 		}
+
+		list = append(list, Annotation{Name: name, Args: args})
 	}
 
 	return list, nil
