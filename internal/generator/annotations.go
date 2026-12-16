@@ -1,59 +1,41 @@
 package generator
 
 import (
-	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
-	"strings"
+
+	"github.com/hedgehog-pm/authzed-codegen/internal/annotation"
 )
 
 var permissionTagPattern = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z][a-z0-9]*)*$`)
 
 func applyPermissionAnnotations(permission *PermissionView, comments []string) error {
-	var hasDescription bool
+	annotations, err := annotation.Parse(comments)
+	if err != nil {
+		return err
+	}
 
-	for _, comment := range comments {
-		for _, line := range strings.Split(comment, "\n") {
-			line = strings.TrimSpace(strings.TrimSuffix(strings.TrimLeft(line, "/* \t"), "*/"))
-			name, arguments, ok := strings.Cut(line, "(")
-			name = strings.TrimSpace(name)
-			if name != "@tag" && name != "@description" {
-				continue
+	for _, a := range annotations.All("tag") {
+		if len(a.Args) == 0 {
+			return fmt.Errorf("@tag requires at least one tag")
+		}
+		for _, tag := range a.Args {
+			if !permissionTagPattern.MatchString(tag) {
+				return fmt.Errorf("@tag requires lower_snake_case tags")
 			}
-
-			arguments, closed := strings.CutSuffix(arguments, ")")
-			if !ok || !closed {
-				return fmt.Errorf("invalid annotation %q", line)
-			}
-
-			var values []*string
-			if err := json.Unmarshal([]byte("["+arguments+"]"), &values); err != nil {
-				return fmt.Errorf("invalid %s: %w", name, err)
-			}
-
-			switch name {
-			case "@tag":
-				if len(values) == 0 {
-					return fmt.Errorf("@tag requires at least one tag")
-				}
-
-				for _, value := range values {
-					if value == nil || !permissionTagPattern.MatchString(*value) {
-						return fmt.Errorf("@tag requires lower_snake_case tags")
-					}
-					if !slices.Contains(permission.Tags, *value) {
-						permission.Tags = append(permission.Tags, *value)
-					}
-				}
-			case "@description":
-				if hasDescription || len(values) != 1 || values[0] == nil {
-					return fmt.Errorf("@description requires exactly one string and may only be specified once")
-				}
-				permission.Description = *values[0]
-				hasDescription = true
+			if !slices.Contains(permission.Tags, tag) {
+				permission.Tags = append(permission.Tags, tag)
 			}
 		}
+	}
+
+	descriptions := annotations.All("description")
+	if len(descriptions) > 0 {
+		if len(descriptions) != 1 || len(descriptions[0].Args) != 1 {
+			return fmt.Errorf("@description requires exactly one string and may only be specified once")
+		}
+		permission.Description = descriptions[0].Args[0]
 	}
 
 	return nil
