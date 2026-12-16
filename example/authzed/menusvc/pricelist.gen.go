@@ -14,6 +14,12 @@ const TypePricelist authz.Type = "menusvc/pricelist"
 type RelationPricelist authz.Relation
 type PermissionPricelist authz.Permission
 
+func PricelistPermissionCatalog() []PermissionPricelist {
+	return []PermissionPricelist{
+		PricelistWrite,
+	}
+}
+
 const PricelistOwner RelationPricelist = "owner"
 
 type PricelistOwnerObjects struct {

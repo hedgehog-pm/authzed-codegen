@@ -74,20 +74,6 @@ One `.gen.go` is emitted per `definition` block, grouped by namespace
 (`menusvc/order` → `<out-dir>/menusvc/order.gen.go`). See `example/` for
 a complete schema and its generated output.
 
-## Permission Catalogs
-
-Mark configurable relations in the schema:
-
-```zed
-// @assignable
-// @description("Edit tasks")
-relation enabled_task_edit: user/user:*
-```
-
-For a definition named `projectrole`, use `ProjectrolePermissionCatalog()`
-to get its assignable relation codes and descriptions. The catalog is generated
-at build time and requires no SpiceDB connection.
-
 ## Schema Support
 
 | Construct                              | Status                                                                                          |

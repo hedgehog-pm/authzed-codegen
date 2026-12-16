@@ -16,6 +16,12 @@ const TypeTeam authz.Type = "extsvc/team"
 type RelationTeam authz.Relation
 type PermissionTeam authz.Permission
 
+func TeamPermissionCatalog() []PermissionTeam {
+	return []PermissionTeam{
+		TeamAdmin,
+	}
+}
+
 const TeamOwner RelationTeam = "owner"
 
 type TeamOwnerObjects struct {

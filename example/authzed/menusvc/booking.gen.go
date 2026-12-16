@@ -14,6 +14,16 @@ const TypeBooking authz.Type = "menusvc/booking"
 type RelationBooking authz.Relation
 type PermissionBooking authz.Permission
 
+func BookingPermissionCatalog() []PermissionBooking {
+	return []PermissionBooking{
+		BookingWrite,
+		BookingHoursCheck,
+		BookingMultiTemporalCheck,
+		BookingSharedCavCheck,
+		BookingDupTypedCheck,
+	}
+}
+
 const BookingOwner RelationBooking = "owner"
 
 type BookingOwnerObjects struct {

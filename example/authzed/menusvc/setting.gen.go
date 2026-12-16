@@ -14,6 +14,12 @@ const TypeSetting authz.Type = "menusvc/setting"
 type RelationSetting authz.Relation
 type PermissionSetting authz.Permission
 
+func SettingPermissionCatalog() []PermissionSetting {
+	return []PermissionSetting{
+		SettingWrite,
+	}
+}
+
 const SettingOwner RelationSetting = "owner"
 
 type SettingOwnerObjects struct {

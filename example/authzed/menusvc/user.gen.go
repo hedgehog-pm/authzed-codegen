@@ -16,6 +16,12 @@ const TypeUser authz.Type = "menusvc/user"
 type RelationUser authz.Relation
 type PermissionUser authz.Permission
 
+func UserPermissionCatalog() []PermissionUser {
+	return []PermissionUser{
+		UserManage,
+	}
+}
+
 const UserBelongsCompany RelationUser = "belongs_company"
 
 type UserBelongsCompanyObjects struct {

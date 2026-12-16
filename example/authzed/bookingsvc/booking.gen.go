@@ -14,6 +14,14 @@ const TypeBooking authz.Type = "bookingsvc/booking"
 type RelationBooking authz.Relation
 type PermissionBooking authz.Permission
 
+func BookingPermissionCatalog() []PermissionBooking {
+	return []PermissionBooking{
+		BookingWrite,
+		BookingChangeOwner,
+		BookingRegionalWrite,
+	}
+}
+
 const BookingOwner RelationBooking = "owner"
 
 type BookingOwnerObjects struct {

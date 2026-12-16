@@ -14,6 +14,13 @@ const TypeArticle authz.Type = "extsvc/article"
 type RelationArticle authz.Relation
 type PermissionArticle authz.Permission
 
+func ArticlePermissionCatalog() []PermissionArticle {
+	return []PermissionArticle{
+		ArticleEditor,
+		ArticleAuthorOnly,
+	}
+}
+
 const ArticleAuthor RelationArticle = "author"
 
 type ArticleAuthorObjects struct {

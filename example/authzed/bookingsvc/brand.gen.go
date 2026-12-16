@@ -16,6 +16,13 @@ const TypeBrand authz.Type = "bookingsvc/brand"
 type RelationBrand authz.Relation
 type PermissionBrand authz.Permission
 
+func BrandPermissionCatalog() []PermissionBrand {
+	return []PermissionBrand{
+		BrandManage,
+		BrandCreateBooking,
+	}
+}
+
 const BrandAdmin RelationBrand = "admin"
 
 type BrandAdminObjects struct {

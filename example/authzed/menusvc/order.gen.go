@@ -14,6 +14,12 @@ const TypeOrder authz.Type = "menusvc/order"
 type RelationOrder authz.Relation
 type PermissionOrder authz.Permission
 
+func OrderPermissionCatalog() []PermissionOrder {
+	return []PermissionOrder{
+		OrderWrite,
+	}
+}
+
 const OrderCreator RelationOrder = "creator"
 
 type OrderCreatorObjects struct {

@@ -14,6 +14,12 @@ const TypeTable authz.Type = "menusvc/table"
 type RelationTable authz.Relation
 type PermissionTable authz.Permission
 
+func TablePermissionCatalog() []PermissionTable {
+	return []PermissionTable{
+		TableWrite,
+	}
+}
+
 const TableOwner RelationTable = "owner"
 
 type TableOwnerObjects struct {

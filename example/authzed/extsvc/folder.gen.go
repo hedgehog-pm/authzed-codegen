@@ -16,6 +16,42 @@ const TypeFolder authz.Type = "extsvc/folder"
 type RelationFolder authz.Relation
 type PermissionFolder authz.Permission
 
+func FolderPermissionCatalog() []PermissionFolder {
+	return []PermissionFolder{
+		FolderBrowse,
+		FolderTenantedBrowse,
+		FolderGuardedBrowse,
+		FolderAct,
+		FolderCollaborate,
+		FolderRateCheck,
+		FolderScoreCheck,
+		FolderTokenCheck,
+		FolderVersionCheckPerm,
+		FolderMatrixCheckPerm,
+		FolderDurationCheck,
+		FolderDeadlineCheck,
+		FolderSubnetCheck,
+		FolderMultiCheck,
+		FolderViaGatedRoot,
+		FolderEliteAccess,
+		FolderScoredMinusToken,
+		FolderExpiringBrowse,
+		FolderGatedTokenCheck,
+		FolderPublicBrowse,
+		FolderPublicGatedCheck,
+		FolderCollabView,
+		FolderMixedBrowse,
+		FolderGatedCollabView,
+		FolderTempCollabView,
+		FolderAnyVia,
+		FolderAllVia,
+		FolderGatedAllVia,
+		FolderMixedAll,
+		FolderAncestorOrSelf,
+		FolderNestedAccess,
+	}
+}
+
 const FolderViewer RelationFolder = "viewer"
 
 type FolderViewerObjects struct {

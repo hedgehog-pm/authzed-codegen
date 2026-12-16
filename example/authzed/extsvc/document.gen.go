@@ -14,6 +14,15 @@ const TypeDocument authz.Type = "extsvc/document"
 type RelationDocument authz.Relation
 type PermissionDocument authz.Permission
 
+func DocumentPermissionCatalog() []PermissionDocument {
+	return []PermissionDocument{
+		DocumentView,
+		DocumentEdit,
+		DocumentAdmin,
+		DocumentInheritedCollab,
+	}
+}
+
 const DocumentParent RelationDocument = "parent"
 
 type DocumentParentObjects struct {

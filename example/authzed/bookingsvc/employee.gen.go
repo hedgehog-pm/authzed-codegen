@@ -16,6 +16,13 @@ const TypeEmployee authz.Type = "bookingsvc/employee"
 type RelationEmployee authz.Relation
 type PermissionEmployee authz.Permission
 
+func EmployeePermissionCatalog() []PermissionEmployee {
+	return []PermissionEmployee{
+		EmployeeManage,
+		EmployeeView,
+	}
+}
+
 const EmployeeAccount RelationEmployee = "account"
 
 type EmployeeAccountObjects struct {

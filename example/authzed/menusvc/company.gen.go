@@ -16,6 +16,14 @@ const TypeCompany authz.Type = "menusvc/company"
 type RelationCompany authz.Relation
 type PermissionCompany authz.Permission
 
+func CompanyPermissionCatalog() []PermissionCompany {
+	return []PermissionCompany{
+		CompanyManage,
+		CompanyCreateBooking,
+		CompanyCreateOrder,
+	}
+}
+
 const CompanyAdmin RelationCompany = "admin"
 
 type CompanyAdminObjects struct {
