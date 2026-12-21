@@ -50,6 +50,7 @@ func (permission PermissionTeam) Tags() []TeamTag {
 func (permission PermissionTeam) Description() string {
 	return permissionInfoTeam[permission].Description
 }
+
 const TeamOwner RelationTeam = "owner"
 
 type TeamOwnerObjects struct {
@@ -87,6 +88,22 @@ func TeamStringers(ids ...authz.StringConvertable) []Team {
 
 func (team Team) ToList() []Team {
 	return []Team{team}
+}
+
+func (resource Team) Owner(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeTeam, ID: authz.ID(resource)},
+		Relation: authz.Relation(TeamOwner),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func (resource Team) Manager(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeTeam, ID: authz.ID(resource)},
+		Relation: authz.Relation(TeamManager),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
 }
 
 func (team Team) CreateOwnerRelations(ctx context.Context, objects TeamOwnerObjects) error {

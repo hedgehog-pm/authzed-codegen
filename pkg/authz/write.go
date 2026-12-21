@@ -1,0 +1,83 @@
+package authz
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+)
+
+// Relationship describes a direct tuple without performing I/O.
+type Relationship struct {
+	Resource Resource
+	Relation Relation
+	Subject  Resource
+}
+
+type RelationUpdate struct {
+	Relationship
+	Present bool
+}
+
+// Mutation is validated and applied only when passed to Write.
+type Mutation struct {
+	updates []RelationUpdate
+	err     error
+}
+
+func (r Relationship) Touch() Mutation {
+	return Mutation{updates: []RelationUpdate{{Relationship: r, Present: true}}}
+}
+
+func (r Relationship) Delete() Mutation {
+	return Mutation{updates: []RelationUpdate{{Relationship: r}}}
+}
+
+// Write sends all changes in one request. Engines without atomic support fail closed.
+func Write(ctx context.Context, changes ...Mutation) error {
+	var updates []RelationUpdate
+	for _, change := range changes {
+		if change.err != nil {
+			return change.err
+		}
+		updates = append(updates, change.updates...)
+	}
+	if len(updates) == 0 {
+		return ErrNoInput
+	}
+	writer, ok := GetEngine(ctx).(interface {
+		WriteRelations(context.Context, []RelationUpdate) error
+	})
+	if !ok {
+		return errors.New("authz: engine does not support atomic relationship writes")
+	}
+	return writer.WriteRelations(ctx, updates)
+}
+
+// RelationSet binds stable keys to relationships owned by a single replacement.
+type RelationSet[K ~string, R any] struct {
+	members map[K]func(R) Relationship
+}
+
+func NewRelationSet[K ~string, R any](members map[K]func(R) Relationship) RelationSet[K, R] {
+	return RelationSet[K, R]{members: maps.Clone(members)}
+}
+
+func (s RelationSet[K, R]) Keys() []K { return slices.Sorted(maps.Keys(s.members)) }
+
+// Replace touches selected keys and deletes the rest. An empty selection clears the set.
+func (s RelationSet[K, R]) Replace(resource R, keys []K) Mutation {
+	selected := make(map[K]bool, len(keys))
+	for _, key := range keys {
+		if s.members[key] == nil {
+			return Mutation{err: fmt.Errorf("unknown relation key %q", key)}
+		}
+		selected[key] = true
+	}
+	updates := make([]RelationUpdate, 0, len(s.members))
+	for _, key := range s.Keys() {
+		updates = append(updates, RelationUpdate{Relationship: s.members[key](resource), Present: selected[key]})
+	}
+	return Mutation{updates: updates}
+}

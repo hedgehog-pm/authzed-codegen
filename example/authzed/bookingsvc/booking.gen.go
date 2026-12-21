@@ -64,6 +64,7 @@ func (permission PermissionBooking) Tags() []BookingTag {
 func (permission PermissionBooking) Description() string {
 	return permissionInfoBooking[permission].Description
 }
+
 const BookingOwner RelationBooking = "owner"
 
 type BookingOwnerObjects struct {
@@ -115,6 +116,14 @@ func BookingStringers(ids ...authz.StringConvertable) []Booking {
 
 func (booking Booking) ToList() []Booking {
 	return []Booking{booking}
+}
+
+func (resource Booking) Owner(subject Employee) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeBooking, ID: authz.ID(resource)},
+		Relation: authz.Relation(BookingOwner),
+		Subject:  authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)},
+	}
 }
 
 func (booking Booking) CreateOwnerRelations(ctx context.Context, objects BookingOwnerObjects) error {

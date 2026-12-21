@@ -51,6 +51,7 @@ func (permission PermissionBrand) Tags() []BrandTag {
 func (permission PermissionBrand) Description() string {
 	return permissionInfoBrand[permission].Description
 }
+
 const BrandAdmin RelationBrand = "admin"
 
 type BrandAdminObjects struct {
@@ -94,6 +95,30 @@ func BrandStringers(ids ...authz.StringConvertable) []Brand {
 
 func (brand Brand) ToList() []Brand {
 	return []Brand{brand}
+}
+
+func (resource Brand) Admin(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeBrand, ID: authz.ID(resource)},
+		Relation: authz.Relation(BrandAdmin),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func (resource Brand) Manager(subject Employee) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeBrand, ID: authz.ID(resource)},
+		Relation: authz.Relation(BrandManager),
+		Subject:  authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)},
+	}
+}
+
+func (resource Brand) Employee(subject Employee) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeBrand, ID: authz.ID(resource)},
+		Relation: authz.Relation(BrandEmployee),
+		Subject:  authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)},
+	}
 }
 
 func (brand Brand) CreateAdminRelations(ctx context.Context, objects BrandAdminObjects) error {

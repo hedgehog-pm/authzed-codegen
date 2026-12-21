@@ -51,6 +51,7 @@ func (permission PermissionEmployee) Tags() []EmployeeTag {
 func (permission PermissionEmployee) Description() string {
 	return permissionInfoEmployee[permission].Description
 }
+
 const EmployeeAccount RelationEmployee = "account"
 
 type EmployeeAccountObjects struct {
@@ -98,6 +99,30 @@ func EmployeeStringers(ids ...authz.StringConvertable) []Employee {
 
 func (employee Employee) ToList() []Employee {
 	return []Employee{employee}
+}
+
+func (resource Employee) Account(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeEmployee, ID: authz.ID(resource)},
+		Relation: authz.Relation(EmployeeAccount),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func (resource Employee) BelongsBrand(subject Brand) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeEmployee, ID: authz.ID(resource)},
+		Relation: authz.Relation(EmployeeBelongsBrand),
+		Subject:  authz.Resource{Type: TypeBrand, ID: authz.ID(subject)},
+	}
+}
+
+func (resource Employee) Viewer() authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeEmployee, ID: authz.ID(resource)},
+		Relation: authz.Relation(EmployeeViewer),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.WildcardID},
+	}
 }
 
 func (employee Employee) CreateAccountRelations(ctx context.Context, objects EmployeeAccountObjects) error {

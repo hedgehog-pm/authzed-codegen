@@ -50,6 +50,7 @@ func (permission PermissionUser) Tags() []UserTag {
 func (permission PermissionUser) Description() string {
 	return permissionInfoUser[permission].Description
 }
+
 const UserBelongsCompany RelationUser = "belongs_company"
 
 type UserBelongsCompanyObjects struct {
@@ -81,6 +82,14 @@ func UserStringers(ids ...authz.StringConvertable) []User {
 
 func (user User) ToList() []User {
 	return []User{user}
+}
+
+func (resource User) BelongsCompany(subject Company) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeUser, ID: authz.ID(resource)},
+		Relation: authz.Relation(UserBelongsCompany),
+		Subject:  authz.Resource{Type: TypeCompany, ID: authz.ID(subject)},
+	}
 }
 
 func (user User) CreateBelongsCompanyRelations(ctx context.Context, objects UserBelongsCompanyObjects) error {

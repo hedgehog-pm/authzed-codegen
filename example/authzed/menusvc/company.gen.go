@@ -52,6 +52,7 @@ func (permission PermissionCompany) Tags() []CompanyTag {
 func (permission PermissionCompany) Description() string {
 	return permissionInfoCompany[permission].Description
 }
+
 const CompanyAdmin RelationCompany = "admin"
 
 type CompanyAdminObjects struct {
@@ -95,6 +96,30 @@ func CompanyStringers(ids ...authz.StringConvertable) []Company {
 
 func (company Company) ToList() []Company {
 	return []Company{company}
+}
+
+func (resource Company) Admin(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeCompany, ID: authz.ID(resource)},
+		Relation: authz.Relation(CompanyAdmin),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func (resource Company) Manager(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeCompany, ID: authz.ID(resource)},
+		Relation: authz.Relation(CompanyManager),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func (resource Company) Employee(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeCompany, ID: authz.ID(resource)},
+		Relation: authz.Relation(CompanyEmployee),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
 }
 
 func (company Company) CreateAdminRelations(ctx context.Context, objects CompanyAdminObjects) error {

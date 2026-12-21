@@ -109,7 +109,15 @@ func ({{ $var }} {{ $typeName }}) ToList() []{{ $typeName }} {
   return []{{ $typeName }}{ {{ $var }} }
 }
 
-{{ range $rel := .Relations }}func ({{ $var }} {{ $typeName }}) Create{{ snakeToPascal $rel.Name}}Relations(ctx context.Context, objects {{ $typeName }}{{ snakeToPascal $rel.Name }}Objects) error {
+{{ range .Relations }}{{ if eq (len .AllowedTypes) 1 }}{{ $subject := index .AllowedTypes 0 }}{{ if not (or $subject.SubRelation $subject.CaveatName $subject.IsExpiring) }}func (resource {{ $typeName }}) {{ snakeToPascal .Name }}({{ if not $subject.IsWildcard }}subject {{ typeName $subject.Namespace }}{{ end }}) authz.Relationship {
+  return authz.Relationship{
+    Resource: authz.Resource{Type: Type{{ $typeName }}, ID: authz.ID(resource)},
+    Relation: authz.Relation({{ $typeName }}{{ snakeToPascal .Name }}),
+    Subject: authz.Resource{Type: Type{{ typeName $subject.Namespace }}, ID: {{ if $subject.IsWildcard }}authz.WildcardID{{ else }}authz.ID(subject){{ end }}},
+  }
+}
+
+{{ end }}{{ end }}{{ end }}{{ range $rel := .Relations }}func ({{ $var }} {{ $typeName }}) Create{{ snakeToPascal $rel.Name}}Relations(ctx context.Context, objects {{ $typeName }}{{ snakeToPascal $rel.Name }}Objects) error {
   {{ range $idx, $relType := $rel.AllowedTypes }}if len(objects.{{ $relType.IDFieldName }}) > 0 {
 {{ if $relType.CaveatName }}    var caveatCtx map[string]any
     if c := objects.Caveats.{{ $relType.CaveatFieldName }}; c != nil {

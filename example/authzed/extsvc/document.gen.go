@@ -51,6 +51,7 @@ func (permission PermissionDocument) Tags() []DocumentTag {
 func (permission PermissionDocument) Description() string {
 	return permissionInfoDocument[permission].Description
 }
+
 const DocumentParent RelationDocument = "parent"
 
 type DocumentParentObjects struct {
@@ -89,6 +90,14 @@ func DocumentStringers(ids ...authz.StringConvertable) []Document {
 
 func (document Document) ToList() []Document {
 	return []Document{document}
+}
+
+func (resource Document) Parent(subject Folder) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeDocument, ID: authz.ID(resource)},
+		Relation: authz.Relation(DocumentParent),
+		Subject:  authz.Resource{Type: TypeFolder, ID: authz.ID(subject)},
+	}
 }
 
 func (document Document) CreateParentRelations(ctx context.Context, objects DocumentParentObjects) error {

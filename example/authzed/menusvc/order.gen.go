@@ -48,6 +48,7 @@ func (permission PermissionOrder) Tags() []OrderTag {
 func (permission PermissionOrder) Description() string {
 	return permissionInfoOrder[permission].Description
 }
+
 const OrderCreator RelationOrder = "creator"
 
 type OrderCreatorObjects struct {
@@ -86,6 +87,14 @@ func OrderStringers(ids ...authz.StringConvertable) []Order {
 
 func (order Order) ToList() []Order {
 	return []Order{order}
+}
+
+func (resource Order) BelongsCompany(subject Company) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeOrder, ID: authz.ID(resource)},
+		Relation: authz.Relation(OrderBelongsCompany),
+		Subject:  authz.Resource{Type: TypeCompany, ID: authz.ID(subject)},
+	}
 }
 
 func (order Order) CreateCreatorRelations(ctx context.Context, objects OrderCreatorObjects) error {

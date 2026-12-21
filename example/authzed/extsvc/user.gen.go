@@ -47,6 +47,7 @@ func (permission PermissionUser) Tags() []UserTag {
 func (permission PermissionUser) Description() string {
 	return permissionInfoUser[permission].Description
 }
+
 type User authz.ID
 
 type UserLookupResult struct {

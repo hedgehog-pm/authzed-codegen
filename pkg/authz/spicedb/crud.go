@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"reflect"
+	"sync"
 	"time"
 
 	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
@@ -22,6 +23,7 @@ type Engine struct {
 	production bool
 
 	durationExpire time.Duration
+	tokenMu        sync.Mutex
 	token          string
 	setTokenTime   int64
 }
@@ -51,6 +53,8 @@ func (e *Engine) SetProduction(yes bool) {
 
 func (e *Engine) setToken(token string) {
 	e.debugLog("Setting token: %s", token)
+	e.tokenMu.Lock()
+	defer e.tokenMu.Unlock()
 	e.token = token
 	e.setTokenTime = time.Now().UnixNano()
 }
@@ -75,6 +79,8 @@ func (e *Engine) getConsistencySnapshot(ctx context.Context) *v1.Consistency {
 		}
 	}
 
+	e.tokenMu.Lock()
+	defer e.tokenMu.Unlock()
 	now := time.Now().UnixNano()
 	if now-e.setTokenTime > e.durationExpire.Nanoseconds() {
 		e.debugLog("Using default consistency")
@@ -189,36 +195,67 @@ func (e *Engine) CreateRelationsWithCaveat(ctx context.Context, to authz.Resourc
 
 func (e *Engine) CreateRelations(ctx context.Context, to authz.Resource, relation authz.Relation, subject authz.Type, ids []authz.ID) error {
 	e.debugLog("Creating relations: to=%v, relation=%v, subject=%v, ids=%v", to, relation, subject, ids)
+	return e.writeDirect(ctx, to, relation, subject, ids, v1.RelationshipUpdate_OPERATION_CREATE)
+}
+
+func (e *Engine) DeleteRelations(ctx context.Context, from authz.Resource, relation authz.Relation, subject authz.Type, ids []authz.ID) error {
+	e.debugLog("Deleting relations: from=%v, relation=%v, subject=%v, ids=%v", from, relation, subject, ids)
+	return e.writeDirect(ctx, from, relation, subject, ids, v1.RelationshipUpdate_OPERATION_DELETE)
+}
+
+func (e *Engine) writeDirect(
+	ctx context.Context,
+	resource authz.Resource,
+	relation authz.Relation,
+	subject authz.Type,
+	ids []authz.ID,
+	op v1.RelationshipUpdate_Operation,
+) error {
 	updates := make([]*v1.RelationshipUpdate, 0, len(ids))
 	for _, id := range ids {
-		e.debugLog("Processing id: %v", id) // Added debug log
-		updates = append(updates, &v1.RelationshipUpdate{
-			Operation: v1.RelationshipUpdate_OPERATION_CREATE,
-			Relationship: &v1.Relationship{
-				Resource: &v1.ObjectReference{
-					ObjectType: string(to.Type),
-					ObjectId:   string(to.ID),
-				},
-				Relation: string(relation),
-				Subject: &v1.SubjectReference{
-					Object: &v1.ObjectReference{
-						ObjectType: string(subject),
-						ObjectId:   string(id),
-					},
+		updates = append(updates, directUpdate(resource, relation, authz.Resource{Type: subject, ID: id}, op))
+	}
+	return e.writeUpdates(ctx, updates)
+}
+
+// WriteRelations sends a single atomic request, even across resources.
+func (e *Engine) WriteRelations(ctx context.Context, changes []authz.RelationUpdate) error {
+	updates := make([]*v1.RelationshipUpdate, 0, len(changes))
+	for _, change := range changes {
+		op := v1.RelationshipUpdate_OPERATION_DELETE
+		if change.Present {
+			op = v1.RelationshipUpdate_OPERATION_TOUCH
+		}
+		updates = append(updates, directUpdate(change.Resource, change.Relation, change.Subject, op))
+	}
+	return e.writeUpdates(ctx, updates)
+}
+
+func directUpdate(resource authz.Resource, relation authz.Relation, subject authz.Resource, op v1.RelationshipUpdate_Operation) *v1.RelationshipUpdate {
+	return &v1.RelationshipUpdate{
+		Operation: op,
+		Relationship: &v1.Relationship{
+			Resource: &v1.ObjectReference{
+				ObjectType: string(resource.Type),
+				ObjectId:   string(resource.ID),
+			},
+			Relation: string(relation),
+			Subject: &v1.SubjectReference{
+				Object: &v1.ObjectReference{
+					ObjectType: string(subject.Type),
+					ObjectId:   string(subject.ID),
 				},
 			},
-		})
+		},
 	}
+}
 
-	res, err := e.client.WriteRelationships(ctx, &v1.WriteRelationshipsRequest{
-		Updates: updates,
-	})
+func (e *Engine) writeUpdates(ctx context.Context, updates []*v1.RelationshipUpdate) error {
+	res, err := e.client.WriteRelationships(ctx, &v1.WriteRelationshipsRequest{Updates: updates})
 	if err != nil {
 		return err
 	}
-
 	e.setToken(res.WrittenAt.Token)
-
 	return nil
 }
 
@@ -283,41 +320,6 @@ func (e *Engine) CreateRelationsToUserset(ctx context.Context, to authz.Resource
 		return err
 	}
 	e.setToken(res.WrittenAt.Token)
-	return nil
-}
-
-func (e *Engine) DeleteRelations(ctx context.Context, from authz.Resource, relation authz.Relation, subject authz.Type, ids []authz.ID) error {
-	e.debugLog("Deleting relations: from=%v, relation=%v, subject=%v, ids=%v", from, relation, subject, ids)
-	updates := make([]*v1.RelationshipUpdate, 0, len(ids))
-	for _, id := range ids {
-		e.debugLog("Processing id: %v", id) // Added debug log
-		updates = append(updates, &v1.RelationshipUpdate{
-			Operation: v1.RelationshipUpdate_OPERATION_DELETE,
-			Relationship: &v1.Relationship{
-				Resource: &v1.ObjectReference{
-					ObjectType: string(from.Type),
-					ObjectId:   string(from.ID),
-				},
-				Relation: string(relation),
-				Subject: &v1.SubjectReference{
-					Object: &v1.ObjectReference{
-						ObjectType: string(subject),
-						ObjectId:   string(id),
-					},
-				},
-			},
-		})
-	}
-
-	res, err := e.client.WriteRelationships(ctx, &v1.WriteRelationshipsRequest{
-		Updates: updates,
-	})
-	if err != nil {
-		return err
-	}
-
-	e.setToken(res.WrittenAt.Token)
-
 	return nil
 }
 

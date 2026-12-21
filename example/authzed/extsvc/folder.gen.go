@@ -80,6 +80,7 @@ func (permission PermissionFolder) Tags() []FolderTag {
 func (permission PermissionFolder) Description() string {
 	return permissionInfoFolder[permission].Description
 }
+
 const FolderViewer RelationFolder = "viewer"
 
 type FolderViewerObjects struct {
@@ -449,6 +450,54 @@ func FolderStringers(ids ...authz.StringConvertable) []Folder {
 
 func (folder Folder) ToList() []Folder {
 	return []Folder{folder}
+}
+
+func (resource Folder) Guest() authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},
+		Relation: authz.Relation(FolderGuest),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.WildcardID},
+	}
+}
+
+func (resource Folder) AnyParent(subject Folder) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},
+		Relation: authz.Relation(FolderAnyParent),
+		Subject:  authz.Resource{Type: TypeFolder, ID: authz.ID(subject)},
+	}
+}
+
+func (resource Folder) AllParent(subject Folder) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},
+		Relation: authz.Relation(FolderAllParent),
+		Subject:  authz.Resource{Type: TypeFolder, ID: authz.ID(subject)},
+	}
+}
+
+func (resource Folder) DirectMember(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},
+		Relation: authz.Relation(FolderDirectMember),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func (resource Folder) ParentForSelf(subject Folder) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},
+		Relation: authz.Relation(FolderParentForSelf),
+		Subject:  authz.Resource{Type: TypeFolder, ID: authz.ID(subject)},
+	}
+}
+
+func (resource Folder) NestedBanned(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},
+		Relation: authz.Relation(FolderNestedBanned),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
 }
 
 func (folder Folder) CreateViewerRelations(ctx context.Context, objects FolderViewerObjects) error {

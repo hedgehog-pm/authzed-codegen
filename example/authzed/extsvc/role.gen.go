@@ -47,6 +47,7 @@ func (permission PermissionRole) Tags() []RoleTag {
 func (permission PermissionRole) Description() string {
 	return permissionInfoRole[permission].Description
 }
+
 type Role authz.ID
 
 type RoleLookupResult struct {

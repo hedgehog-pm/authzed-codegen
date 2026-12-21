@@ -611,3 +611,22 @@ The Go gopher was designed by [Renée French](https://reneefrench.blogspot.com/)
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Composable relationship writes
+
+Plain single-type relations generate typed constructors. A wildcard-only
+relation needs no subject. Existing helpers remain available for unions,
+usersets, caveats and expiration.
+
+```go
+access := authz.NewRelationSet(map[string]func(bookingsvc.Employee) authz.Relationship{
+    "view": bookingsvc.Employee.Viewer,
+})
+return authz.Write(ctx, employee.Account(user).Touch(), access.Replace(employee, keys))
+```
+
+Only Write performs I/O. Replace touches selected keys and deletes omitted
+ones within the map. An empty selection clears it. Unknown keys abort the
+whole batch. Use Delete instead of Touch to remove a single relationship.
+The batch must fit one SpiceDB request. Repeating a write is idempotent
+but does not protect against a newer concurrent edit.

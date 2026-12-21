@@ -48,6 +48,7 @@ func (permission PermissionPricelist) Tags() []PricelistTag {
 func (permission PermissionPricelist) Description() string {
 	return permissionInfoPricelist[permission].Description
 }
+
 const PricelistOwner RelationPricelist = "owner"
 
 type PricelistOwnerObjects struct {
@@ -79,6 +80,14 @@ func PricelistStringers(ids ...authz.StringConvertable) []Pricelist {
 
 func (pricelist Pricelist) ToList() []Pricelist {
 	return []Pricelist{pricelist}
+}
+
+func (resource Pricelist) Owner(subject Company) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypePricelist, ID: authz.ID(resource)},
+		Relation: authz.Relation(PricelistOwner),
+		Subject:  authz.Resource{Type: TypeCompany, ID: authz.ID(subject)},
+	}
 }
 
 func (pricelist Pricelist) CreateOwnerRelations(ctx context.Context, objects PricelistOwnerObjects) error {

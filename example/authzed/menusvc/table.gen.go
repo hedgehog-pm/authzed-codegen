@@ -48,6 +48,7 @@ func (permission PermissionTable) Tags() []TableTag {
 func (permission PermissionTable) Description() string {
 	return permissionInfoTable[permission].Description
 }
+
 const TableOwner RelationTable = "owner"
 
 type TableOwnerObjects struct {
@@ -79,6 +80,14 @@ func TableStringers(ids ...authz.StringConvertable) []Table {
 
 func (table Table) ToList() []Table {
 	return []Table{table}
+}
+
+func (resource Table) Owner(subject Company) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeTable, ID: authz.ID(resource)},
+		Relation: authz.Relation(TableOwner),
+		Subject:  authz.Resource{Type: TypeCompany, ID: authz.ID(subject)},
+	}
 }
 
 func (table Table) CreateOwnerRelations(ctx context.Context, objects TableOwnerObjects) error {

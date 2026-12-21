@@ -48,6 +48,7 @@ func (permission PermissionSetting) Tags() []SettingTag {
 func (permission PermissionSetting) Description() string {
 	return permissionInfoSetting[permission].Description
 }
+
 const SettingOwner RelationSetting = "owner"
 
 type SettingOwnerObjects struct {
@@ -79,6 +80,14 @@ func SettingStringers(ids ...authz.StringConvertable) []Setting {
 
 func (setting Setting) ToList() []Setting {
 	return []Setting{setting}
+}
+
+func (resource Setting) Owner(subject Company) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeSetting, ID: authz.ID(resource)},
+		Relation: authz.Relation(SettingOwner),
+		Subject:  authz.Resource{Type: TypeCompany, ID: authz.ID(subject)},
+	}
 }
 
 func (setting Setting) CreateOwnerRelations(ctx context.Context, objects SettingOwnerObjects) error {

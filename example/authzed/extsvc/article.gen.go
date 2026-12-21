@@ -49,6 +49,7 @@ func (permission PermissionArticle) Tags() []ArticleTag {
 func (permission PermissionArticle) Description() string {
 	return permissionInfoArticle[permission].Description
 }
+
 const ArticleAuthor RelationArticle = "author"
 
 type ArticleAuthorObjects struct {
@@ -86,6 +87,22 @@ func ArticleStringers(ids ...authz.StringConvertable) []Article {
 
 func (article Article) ToList() []Article {
 	return []Article{article}
+}
+
+func (resource Article) Author(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeArticle, ID: authz.ID(resource)},
+		Relation: authz.Relation(ArticleAuthor),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func (resource Article) Parent(subject Folder) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeArticle, ID: authz.ID(resource)},
+		Relation: authz.Relation(ArticleParent),
+		Subject:  authz.Resource{Type: TypeFolder, ID: authz.ID(subject)},
+	}
 }
 
 func (article Article) CreateAuthorRelations(ctx context.Context, objects ArticleAuthorObjects) error {
