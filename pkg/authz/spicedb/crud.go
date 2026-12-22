@@ -12,6 +12,7 @@ import (
 
 	v1 "github.com/authzed/authzed-go/proto/authzed/api/v1"
 	"github.com/authzed/authzed-go/v1"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -19,14 +20,29 @@ import (
 type Engine struct {
 	client             *authzed.Client
 	production         bool
-	defaultConsistency authz.ConsistencyMode
+	defaultConsistency *v1.Consistency
 }
 
 var _ authz.Engine = &Engine{}
 
-// NewEngine uses fully consistent reads unless explicitly configured otherwise.
-func NewEngine(client *authzed.Client, defaultConsistency authz.ConsistencyMode) *Engine {
-	return &Engine{client: client, defaultConsistency: defaultConsistency}
+type Option func(*Engine)
+
+// WithDefaultConsistency selects a token-free policy. Revisions belong to individual requests.
+func WithDefaultConsistency(policy *v1.Consistency) Option {
+	return func(e *Engine) {
+		if !policy.GetFullyConsistent() && !policy.GetMinimizeLatency() {
+			panic("spicedb: default must be FullyConsistent or MinimizeLatency")
+		}
+		e.defaultConsistency = proto.CloneOf(policy)
+	}
+}
+
+func NewEngine(client *authzed.Client, options ...Option) *Engine {
+	e := &Engine{client: client, defaultConsistency: authz.FullyConsistent()}
+	for _, option := range options {
+		option(e)
+	}
+	return e
 }
 
 func (e *Engine) debugLog(format string, args ...interface{}) {
@@ -40,14 +56,10 @@ func (e *Engine) SetProduction(yes bool) {
 }
 
 func (e *Engine) consistency(ctx context.Context) *v1.Consistency {
-	mode := authz.GetConsistency(ctx)
-	if mode == authz.ConsistencyDefault {
-		mode = e.defaultConsistency
+	if policy := authz.GetConsistency(ctx); policy != nil {
+		return policy
 	}
-	if mode == authz.ConsistencyMinimizeLatency {
-		return &v1.Consistency{Requirement: &v1.Consistency_MinimizeLatency{MinimizeLatency: true}}
-	}
-	return &v1.Consistency{Requirement: &v1.Consistency_FullyConsistent{FullyConsistent: true}}
+	return e.defaultConsistency
 }
 
 // CreateRelationsWithExpiration writes per-tuple OptionalExpiresAt
@@ -162,7 +174,7 @@ func (e *Engine) writeDirect(
 }
 
 // WriteRelations sends a single atomic request, even across resources.
-func (e *Engine) WriteRelations(ctx context.Context, changes []authz.RelationUpdate) error {
+func (e *Engine) WriteRelations(ctx context.Context, changes []authz.RelationUpdate) (authz.Revision, error) {
 	updates := make([]*v1.RelationshipUpdate, 0, len(changes))
 	for _, change := range changes {
 		op := v1.RelationshipUpdate_OPERATION_DELETE
@@ -171,7 +183,11 @@ func (e *Engine) WriteRelations(ctx context.Context, changes []authz.RelationUpd
 		}
 		updates = append(updates, directUpdate(change.Resource, change.Relation, change.Subject, op))
 	}
-	return e.writeUpdates(ctx, updates)
+	res, err := e.client.WriteRelationships(ctx, &v1.WriteRelationshipsRequest{Updates: updates})
+	if err != nil {
+		return "", err
+	}
+	return authz.Revision(res.GetWrittenAt().GetToken()), nil
 }
 
 func directUpdate(resource authz.Resource, relation authz.Relation, subject authz.Resource, op v1.RelationshipUpdate_Operation) *v1.RelationshipUpdate {

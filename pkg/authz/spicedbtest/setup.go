@@ -17,7 +17,6 @@ import (
 	v1 "github.com/authzed/authzed-go/proto/authzed/api/v1"
 	authzed "github.com/authzed/authzed-go/v1"
 	"github.com/authzed/grpcutil"
-	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
 	"github.com/hedgehog-pm/authzed-codegen/pkg/authz/spicedb"
 	tc "github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
@@ -120,7 +119,7 @@ func Start(ctx context.Context, schemaSDL string) (*Sandbox, error) {
 	}
 
 	return &Sandbox{
-		Engine:    spicedb.NewEngine(authzedClient, authz.ConsistencyDefault),
+		Engine:    spicedb.NewEngine(authzedClient),
 		Client:    authzedClient,
 		Addr:      addr,
 		terminate: cleanup,

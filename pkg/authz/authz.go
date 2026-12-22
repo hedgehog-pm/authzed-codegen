@@ -90,39 +90,6 @@ type DriftEntry struct {
 	Raw         *v1.ReflectionSchemaDiff
 }
 
-// ConsistencyMode selects the revision used by checks, lookups and reads.
-type ConsistencyMode int
-
-const (
-	// ConsistencyDefault inherits the engine policy, which defaults to full consistency.
-	ConsistencyDefault ConsistencyMode = iota
-	ConsistencyFullyConsistent
-	// ConsistencyMinimizeLatency permits stale reads.
-	ConsistencyMinimizeLatency
-)
-
-// consistencyKey is the unexported context-value key for the
-// ConsistencyMode override. The struct{} type prevents external packages
-// from constructing a colliding key.
-type consistencyKey struct{}
-
-// WithConsistency returns a derived context carrying the consistency mode
-// override. Engine read-side methods (Check, Lookup, Read) honor the
-// override transparently — no codegen-method signature change. Caller
-// scope it at the request boundary; downstream calls inherit.
-func WithConsistency(ctx context.Context, mode ConsistencyMode) context.Context {
-	return context.WithValue(ctx, consistencyKey{}, mode)
-}
-
-// GetConsistency returns the consistency mode set on the context, or
-// ConsistencyDefault if not set.
-func GetConsistency(ctx context.Context) ConsistencyMode {
-	if mode, ok := ctx.Value(consistencyKey{}).(ConsistencyMode); ok {
-		return mode
-	}
-	return ConsistencyDefault
-}
-
 // LookupResult is the return value of every Engine.Lookup* method.
 // Definite holds resource/subject IDs the caller has confirmed access to.
 // Conditional holds entries that would be granted IF the caller supplies

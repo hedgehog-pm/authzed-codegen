@@ -34,23 +34,23 @@ func (r Relationship) Delete() Mutation {
 	return Mutation{updates: []RelationUpdate{{Relationship: r}}}
 }
 
-// Write sends all changes in one request. Engines without atomic support fail closed.
-func Write(ctx context.Context, changes ...Mutation) error {
+// Write sends all changes in one request and returns its revision.
+func Write(ctx context.Context, changes ...Mutation) (Revision, error) {
 	var updates []RelationUpdate
 	for _, change := range changes {
 		if change.err != nil {
-			return change.err
+			return "", change.err
 		}
 		updates = append(updates, change.updates...)
 	}
 	if len(updates) == 0 {
-		return ErrNoInput
+		return "", ErrNoInput
 	}
 	writer, ok := GetEngine(ctx).(interface {
-		WriteRelations(context.Context, []RelationUpdate) error
+		WriteRelations(context.Context, []RelationUpdate) (Revision, error)
 	})
 	if !ok {
-		return errors.New("authz: engine does not support atomic relationship writes")
+		return "", errors.New("authz: engine does not support atomic relationship writes")
 	}
 	return writer.WriteRelations(ctx, updates)
 }

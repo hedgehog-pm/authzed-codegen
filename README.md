@@ -348,11 +348,24 @@ See `docs/spec-007-conditional-permission-signal.md` for the Check path, `docs/s
 
 ## Consistency
 
-`spicedb.NewEngine(client, authz.ConsistencyDefault)` uses fully consistent checks, lookups and reads. Writes do not change the revision used by later requests.
+`spicedb.NewEngine(client)` uses fully consistent reads. Replace the old token lifetime with an optional default policy and remove calls to `SetSnapshotToken`.
 
-The second argument now selects a consistency mode. Replace old duration arguments with `authz.ConsistencyDefault` and remove calls to `SetSnapshotToken`.
+```go
+engine := spicedb.NewEngine(client, spicedb.WithDefaultConsistency(authz.FullyConsistent()))
+```
 
-For reads that tolerate stale results, pass `authz.ConsistencyMinimizeLatency` to the constructor or use `authz.WithConsistency(ctx, authz.ConsistencyMinimizeLatency)` for one request. The generated Require methods always use full consistency.
+The other engine default is `authz.MinimizeLatency()`, which permits stale results. A context override applies to checks (including Require), lookups and reads. Scope snapshot reads carefully because a historical snapshot may predate a revocation.
+
+```go
+token, err := authz.Write(ctx, changes...)
+if err != nil {
+    return err
+}
+fresh := authz.WithConsistency(ctx, authz.AtLeastAsFresh(token))
+snapshot := authz.WithConsistency(ctx, authz.AtExactSnapshot(token))
+```
+
+The first context allows newer revisions. The second pins a single revision, which may expire. Each token belongs to the caller of Write.
 
 ## Schema Drift Detection
 
@@ -613,7 +626,8 @@ usersets, caveats and expiration.
 access := authz.NewRelationSet(map[string]func(bookingsvc.Employee) authz.Relationship{
     "view": bookingsvc.Employee.Viewer,
 })
-return authz.Write(ctx, employee.Account(user).Touch(), access.Replace(employee, keys))
+_, err := authz.Write(ctx, employee.Account(user).Touch(), access.Replace(employee, keys))
+return err
 ```
 
 Only Write performs I/O. Replace touches selected keys and deletes omitted
