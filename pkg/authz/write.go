@@ -2,13 +2,12 @@ package authz
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
 )
 
-// Relationship describes a direct tuple without performing I/O.
+// Relationship describes a direct tuple.
 type Relationship struct {
 	Resource Resource
 	Relation Relation
@@ -46,13 +45,8 @@ func Write(ctx context.Context, changes ...Mutation) (Revision, error) {
 	if len(updates) == 0 {
 		return "", ErrNoInput
 	}
-	writer, ok := GetEngine(ctx).(interface {
-		WriteRelations(context.Context, []RelationUpdate) (Revision, error)
-	})
-	if !ok {
-		return "", errors.New("authz: engine does not support atomic relationship writes")
-	}
-	return writer.WriteRelations(ctx, updates)
+
+	return GetEngine(ctx).WriteRelations(ctx, updates)
 }
 
 // RelationSet binds stable keys to relationships owned by a single replacement.
