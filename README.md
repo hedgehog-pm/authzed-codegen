@@ -346,26 +346,27 @@ Per-type `<Type>LookupResult` and `<Type>ConditionalLookupEntry` structs are gen
 
 See `docs/spec-007-conditional-permission-signal.md` for the Check path, `docs/spec-008-lookup-conditional-surfacing.md` for the Lookup path.
 
-## Consistency
+## Atomic writes
 
-`spicedb.NewEngine(client)` uses fully consistent reads. Replace the old token lifetime with an optional default policy and remove calls to `SetSnapshotToken`.
-
-```go
-engine := spicedb.NewEngine(client, spicedb.WithDefaultConsistency(authz.FullyConsistent()))
-```
-
-The other engine default is `authz.MinimizeLatency()`, which permits stale results. A context override applies to checks (including Require), lookups and reads. Scope snapshot reads carefully because a historical snapshot may predate a revocation.
+`authz.Write` applies all changes in one request and returns the write revision.
 
 ```go
-token, err := authz.Write(ctx, changes...)
+revision, err := authz.Write(ctx,
+    employee.Account(user).Touch(),
+    employee.BelongsBrand(brand).Touch(),
+)
 if err != nil {
     return err
 }
-fresh := authz.WithConsistency(ctx, authz.AtLeastAsFresh(token))
-snapshot := authz.WithConsistency(ctx, authz.AtExactSnapshot(token))
 ```
 
-The first context allows newer revisions. The second pins a single revision, which may expire. Each token belongs to the caller of Write.
+## Consistency
+
+Reads default to `FullyConsistent`. Use `spicedb.WithDefaultConsistency` to configure the engine or `authz.WithConsistency` to override a single request.
+
+```go
+ctx = authz.WithConsistency(ctx, authz.AtLeastAsFresh(revision))
+```
 
 ## Schema Drift Detection
 
@@ -615,23 +616,3 @@ The Go gopher was designed by [Renée French](https://reneefrench.blogspot.com/)
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
-## Composable relationship writes
-
-Plain single-type relations generate typed constructors. A wildcard-only
-relation needs no subject. Existing helpers remain available for unions,
-usersets, caveats and expiration.
-
-```go
-access := authz.NewRelationSet(map[string]func(bookingsvc.Employee) authz.Relationship{
-    "view": bookingsvc.Employee.Viewer,
-})
-_, err := authz.Write(ctx, employee.Account(user).Touch(), access.Replace(employee, keys))
-return err
-```
-
-Only Write performs I/O. Replace touches selected keys and deletes omitted
-ones within the map. An empty selection clears it. Unknown keys abort the
-whole batch. Use Delete instead of Touch to remove a single relationship.
-The batch must fit one SpiceDB request. Repeating a write is idempotent
-but does not protect against a newer concurrent edit.
