@@ -693,18 +693,42 @@ func (e *Engine) ReadRelations(ctx context.Context, from authz.Resource, relatio
 	return tuples, nil
 }
 
-func (e *Engine) HasPublicRelation(ctx context.Context, on authz.Resource, relation authz.Relation, subject authz.Type) (bool, error) {
-	e.debugLog("Checking public relation: on=%v, relation=%v, subject=%v", on, relation, subject)
-	tuples, err := e.ReadRelations(ctx, on, relation, subject)
+func (e *Engine) RelationshipExists(ctx context.Context, rel authz.Relationship) (bool, error) {
+	if rel.Resource.ID == "" || rel.Relation == "" || rel.Subject.ID == "" || rel.Resource.Type == "" || rel.Subject.Type == "" {
+		return false, authz.ErrNoInput
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	stream, err := e.client.ReadRelationships(ctx, &v1.ReadRelationshipsRequest{
+		Consistency:   e.consistency(ctx),
+		OptionalLimit: 1,
+		RelationshipFilter: &v1.RelationshipFilter{
+			ResourceType:       string(rel.Resource.Type),
+			OptionalResourceId: string(rel.Resource.ID),
+			OptionalRelation:   string(rel.Relation),
+			OptionalSubjectFilter: &v1.SubjectFilter{
+				SubjectType:       string(rel.Subject.Type),
+				OptionalSubjectId: string(rel.Subject.ID),
+				// An empty relation filter matches direct subjects only.
+				OptionalRelation: &v1.SubjectFilter_RelationFilter{},
+			},
+		},
+	})
 	if err != nil {
 		return false, err
 	}
-	for _, t := range tuples {
-		if t.ID == authz.WildcardID {
-			return true, nil
-		}
+	_, err = stream.Recv()
+	if errors.Is(err, io.EOF) {
+		return false, nil
 	}
-	return false, nil
+	return err == nil, err
+}
+
+func (e *Engine) HasPublicRelation(ctx context.Context, on authz.Resource, relation authz.Relation, subject authz.Type) (bool, error) {
+	return e.RelationshipExists(ctx, authz.Relationship{
+		Resource: on, Relation: relation, Subject: authz.Resource{Type: subject, ID: authz.WildcardID},
+	})
 }
 
 // DiffSchema calls SpiceDB's SchemaService.DiffSchema RPC with the

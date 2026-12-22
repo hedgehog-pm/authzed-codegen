@@ -101,6 +101,12 @@ func (employee Employee) ToList() []Employee {
 	return []Employee{employee}
 }
 
+func EmployeeWildcardRelations() map[RelationEmployee]func(Employee) authz.Relationship {
+	return map[RelationEmployee]func(Employee) authz.Relationship{
+		EmployeeViewer: Employee.Viewer,
+	}
+}
+
 func (resource Employee) Account(subject User) authz.Relationship {
 	return authz.Relationship{
 		Resource: authz.Resource{Type: TypeEmployee, ID: authz.ID(resource)},

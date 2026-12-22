@@ -452,6 +452,12 @@ func (folder Folder) ToList() []Folder {
 	return []Folder{folder}
 }
 
+func FolderWildcardRelations() map[RelationFolder]func(Folder) authz.Relationship {
+	return map[RelationFolder]func(Folder) authz.Relationship{
+		FolderGuest: Folder.Guest,
+	}
+}
+
 func (resource Folder) Guest() authz.Relationship {
 	return authz.Relationship{
 		Resource: authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},

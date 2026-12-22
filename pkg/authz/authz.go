@@ -190,6 +190,7 @@ type DeletionProgress struct {
 }
 
 type Engine interface {
+	RelationshipExists(ctx context.Context, relationship Relationship) (bool, error)
 	WriteRelations(ctx context.Context, updates []RelationUpdate) (Revision, error)
 	CreateRelations(ctx context.Context, to Resource, relation Relation, subject Type, ids []ID) error
 	CreateRelationsWithCaveat(ctx context.Context, to Resource, relation Relation, subject Type, ids []ID, caveatName string, caveatParams map[string]any) error

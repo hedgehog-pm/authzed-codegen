@@ -109,7 +109,13 @@ func ({{ $var }} {{ $typeName }}) ToList() []{{ $typeName }} {
   return []{{ $typeName }}{ {{ $var }} }
 }
 
-{{ range .Relations }}{{ if eq (len .AllowedTypes) 1 }}{{ $subject := index .AllowedTypes 0 }}{{ if not (or $subject.SubRelation $subject.CaveatName $subject.IsExpiring) }}func (resource {{ $typeName }}) {{ snakeToPascal .Name }}({{ if not $subject.IsWildcard }}subject {{ typeName $subject.Namespace }}{{ end }}) authz.Relationship {
+{{ with .WildcardRelations }}func {{ $typeName }}WildcardRelations() map[Relation{{ $typeName }}]func({{ $typeName }}) authz.Relationship {
+  return map[Relation{{ $typeName }}]func({{ $typeName }}) authz.Relationship{
+{{ range . }}    {{ $typeName }}{{ snakeToPascal .Name }}: {{ $typeName }}.{{ snakeToPascal .Name }},
+{{ end }}  }
+}
+
+{{ end }}{{ range .Relations }}{{ if eq (len .AllowedTypes) 1 }}{{ $subject := index .AllowedTypes 0 }}{{ if not (or $subject.SubRelation $subject.CaveatName $subject.IsExpiring) }}func (resource {{ $typeName }}) {{ snakeToPascal .Name }}({{ if not $subject.IsWildcard }}subject {{ typeName $subject.Namespace }}{{ end }}) authz.Relationship {
   return authz.Relationship{
     Resource: authz.Resource{Type: Type{{ $typeName }}, ID: authz.ID(resource)},
     Relation: authz.Relation({{ $typeName }}{{ snakeToPascal .Name }}),

@@ -14,6 +14,11 @@ type Relationship struct {
 	Subject  Resource
 }
 
+// Exists checks for the exact stored tuple without evaluating permissions.
+func (r Relationship) Exists(ctx context.Context) (bool, error) {
+	return GetEngine(ctx).RelationshipExists(ctx, r)
+}
+
 type RelationUpdate struct {
 	Relationship
 	Present bool
@@ -54,8 +59,18 @@ type RelationSet[K ~string, R any] struct {
 	members map[K]func(R) Relationship
 }
 
-func NewRelationSet[K ~string, R any](members map[K]func(R) Relationship) RelationSet[K, R] {
-	return RelationSet[K, R]{members: maps.Clone(members)}
+// MustBind pairs catalog keys with same-named relations at initialization.
+// Unlisted relations are outside the set and are never modified by Replace.
+func MustBind[K, L ~string, R any](keys []K, relations map[L]func(R) Relationship) RelationSet[K, R] {
+	members := make(map[K]func(R) Relationship, len(keys))
+	for _, key := range keys {
+		build := relations[L(key)]
+		if build == nil {
+			panic(fmt.Sprintf("authz: missing wildcard relation for %q", key))
+		}
+		members[key] = build
+	}
+	return RelationSet[K, R]{members: members}
 }
 
 func (s RelationSet[K, R]) Keys() []K { return slices.Sorted(maps.Keys(s.members)) }
