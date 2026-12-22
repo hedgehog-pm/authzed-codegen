@@ -671,6 +671,15 @@ func (company Company) LookupCreateOrderUserWildcardSubjects(ctx context.Context
 	)
 }
 
+func (resource Company) AllowedPermissions(ctx context.Context, subject User, tags ...CompanyTag) ([]PermissionCompany, error) {
+	permissions := CompanyPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeCompany, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
 func (company Company) ToSubject() authz.Subject {
 	return authz.Subject{Type: TypeCompany, IDs: []authz.ID{authz.ID(company)}}
 }

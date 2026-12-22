@@ -373,6 +373,15 @@ func (team Team) LookupAdminUserWildcardSubjects(ctx context.Context) (bool, err
 	)
 }
 
+func (resource Team) AllowedPermissions(ctx context.Context, subject User, tags ...TeamTag) ([]PermissionTeam, error) {
+	permissions := TeamPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeTeam, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
 func (team Team) ToSubject() authz.Subject {
 	return authz.Subject{Type: TypeTeam, IDs: []authz.ID{authz.ID(team)}}
 }

@@ -300,6 +300,15 @@ func (user User) LookupManageUserWildcardSubjects(ctx context.Context) (bool, er
 	)
 }
 
+func (resource User) AllowedPermissions(ctx context.Context, subject User, tags ...UserTag) ([]PermissionUser, error) {
+	permissions := UserPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeUser, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
 func (user User) ToSubject() authz.Subject {
 	return authz.Subject{Type: TypeUser, IDs: []authz.ID{authz.ID(user)}}
 }

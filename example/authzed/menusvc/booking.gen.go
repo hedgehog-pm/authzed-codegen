@@ -1857,6 +1857,32 @@ func (booking Booking) LookupDupTypedCheckUserWildcardSubjects(ctx context.Conte
 	)
 }
 
+func (resource Booking) AllowedPermissionsForCustomer(ctx context.Context, subject Customer, tags ...BookingTag) ([]PermissionBooking, error) {
+	permissions := BookingPermissionCatalog(tags...)
+	permissions = slices.DeleteFunc(permissions, func(permission PermissionBooking) bool {
+		switch permission {
+		case BookingWrite, BookingMultiTemporalCheck, BookingSharedCavCheck:
+			return false
+		default:
+			return true
+		}
+	})
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeBooking, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeCustomer, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Booking) AllowedPermissionsForUser(ctx context.Context, subject User, tags ...BookingTag) ([]PermissionBooking, error) {
+	permissions := BookingPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeBooking, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
 func (booking Booking) ToSubject() authz.Subject {
 	return authz.Subject{Type: TypeBooking, IDs: []authz.ID{authz.ID(booking)}}
 }

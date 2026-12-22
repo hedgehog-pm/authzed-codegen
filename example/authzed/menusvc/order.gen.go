@@ -464,6 +464,24 @@ func (order Order) LookupWriteCustomerWildcardSubjects(ctx context.Context) (boo
 	)
 }
 
+func (resource Order) AllowedPermissionsForCustomer(ctx context.Context, subject Customer, tags ...OrderTag) ([]PermissionOrder, error) {
+	permissions := OrderPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeOrder, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeCustomer, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Order) AllowedPermissionsForUser(ctx context.Context, subject User, tags ...OrderTag) ([]PermissionOrder, error) {
+	permissions := OrderPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeOrder, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
 func (order Order) ToSubject() authz.Subject {
 	return authz.Subject{Type: TypeOrder, IDs: []authz.ID{authz.ID(order)}}
 }

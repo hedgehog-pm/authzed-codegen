@@ -7935,6 +7935,74 @@ func (folder Folder) LookupNestedAccessRoleWildcardSubjects(ctx context.Context)
 	)
 }
 
+func (resource Folder) AllowedPermissionsForFolder(ctx context.Context, subject Folder, tags ...FolderTag) ([]PermissionFolder, error) {
+	permissions := FolderPermissionCatalog(tags...)
+	permissions = slices.DeleteFunc(permissions, func(permission PermissionFolder) bool {
+		switch permission {
+		case FolderAncestorOrSelf:
+			return false
+		default:
+			return true
+		}
+	})
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeFolder, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Folder) AllowedPermissionsForGroup(ctx context.Context, subject Group, tags ...FolderTag) ([]PermissionFolder, error) {
+	permissions := FolderPermissionCatalog(tags...)
+	permissions = slices.DeleteFunc(permissions, func(permission PermissionFolder) bool {
+		switch permission {
+		case FolderBrowse, FolderCollaborate, FolderViaGatedRoot, FolderAnyVia, FolderAllVia, FolderGatedAllVia, FolderMixedAll, FolderNestedAccess:
+			return false
+		default:
+			return true
+		}
+	})
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeGroup, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Folder) AllowedPermissionsForRole(ctx context.Context, subject Role, tags ...FolderTag) ([]PermissionFolder, error) {
+	permissions := FolderPermissionCatalog(tags...)
+	permissions = slices.DeleteFunc(permissions, func(permission PermissionFolder) bool {
+		switch permission {
+		case FolderBrowse, FolderViaGatedRoot, FolderAnyVia, FolderAllVia, FolderGatedAllVia, FolderMixedAll, FolderNestedAccess:
+			return false
+		default:
+			return true
+		}
+	})
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeRole, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Folder) AllowedPermissionsForUser(ctx context.Context, subject User, tags ...FolderTag) ([]PermissionFolder, error) {
+	permissions := FolderPermissionCatalog(tags...)
+	permissions = slices.DeleteFunc(permissions, func(permission PermissionFolder) bool {
+		switch permission {
+		case FolderBrowse, FolderTenantedBrowse, FolderGuardedBrowse, FolderAct, FolderCollaborate, FolderRateCheck, FolderScoreCheck, FolderTokenCheck, FolderVersionCheckPerm, FolderMatrixCheckPerm, FolderDurationCheck, FolderDeadlineCheck, FolderSubnetCheck, FolderMultiCheck, FolderViaGatedRoot, FolderEliteAccess, FolderScoredMinusToken, FolderExpiringBrowse, FolderGatedTokenCheck, FolderPublicBrowse, FolderPublicGatedCheck, FolderCollabView, FolderMixedBrowse, FolderGatedCollabView, FolderTempCollabView, FolderAnyVia, FolderAllVia, FolderGatedAllVia, FolderMixedAll, FolderNestedAccess:
+			return false
+		default:
+			return true
+		}
+	})
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
 func (folder Folder) ToSubject() authz.Subject {
 	return authz.Subject{Type: TypeFolder, IDs: []authz.ID{authz.ID(folder)}}
 }

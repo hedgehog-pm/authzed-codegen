@@ -265,6 +265,15 @@ func (table Table) LookupWriteUserWildcardSubjects(ctx context.Context) (bool, e
 	)
 }
 
+func (resource Table) AllowedPermissions(ctx context.Context, subject User, tags ...TableTag) ([]PermissionTable, error) {
+	permissions := TablePermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeTable, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
 func (table Table) ToSubject() authz.Subject {
 	return authz.Subject{Type: TypeTable, IDs: []authz.ID{authz.ID(table)}}
 }

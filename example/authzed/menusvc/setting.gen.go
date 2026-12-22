@@ -265,6 +265,15 @@ func (setting Setting) LookupWriteUserWildcardSubjects(ctx context.Context) (boo
 	)
 }
 
+func (resource Setting) AllowedPermissions(ctx context.Context, subject User, tags ...SettingTag) ([]PermissionSetting, error) {
+	permissions := SettingPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeSetting, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
 func (setting Setting) ToSubject() authz.Subject {
 	return authz.Subject{Type: TypeSetting, IDs: []authz.ID{authz.ID(setting)}}
 }

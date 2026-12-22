@@ -720,6 +720,15 @@ func (article Article) LookupAuthorOnlyRoleWildcardSubjects(ctx context.Context)
 	)
 }
 
+func (resource Article) AllowedPermissions(ctx context.Context, subject User, tags ...ArticleTag) ([]PermissionArticle, error) {
+	permissions := ArticlePermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeArticle, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
 func (article Article) ToSubject() authz.Subject {
 	return authz.Subject{Type: TypeArticle, IDs: []authz.ID{authz.ID(article)}}
 }

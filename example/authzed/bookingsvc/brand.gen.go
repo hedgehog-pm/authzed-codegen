@@ -680,6 +680,24 @@ func (brand Brand) LookupCreateBookingUserWildcardSubjects(ctx context.Context) 
 	)
 }
 
+func (resource Brand) AllowedPermissionsForEmployee(ctx context.Context, subject Employee, tags ...BrandTag) ([]PermissionBrand, error) {
+	permissions := BrandPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeBrand, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Brand) AllowedPermissionsForUser(ctx context.Context, subject User, tags ...BrandTag) ([]PermissionBrand, error) {
+	permissions := BrandPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeBrand, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
 func (brand Brand) ToSubject() authz.Subject {
 	return authz.Subject{Type: TypeBrand, IDs: []authz.ID{authz.ID(brand)}}
 }

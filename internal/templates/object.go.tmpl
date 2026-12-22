@@ -457,7 +457,24 @@ func ({{ $var }} {{ $typeName }}) Lookup{{ snakeToPascal $perm.Name }}{{ typeNam
 }
 {{ end }}{{ end }}
 
-func ({{ $var }} {{ $typeName }}) ToSubject() authz.Subject {
+{{ $subjects := permissionsBySubject .DefinitionView }}{{ $total := len .Permissions }}{{ range $subject, $permissions := $subjects }}func (resource {{ $typeName }}) AllowedPermissions{{ if gt (len $subjects) 1 }}For{{ typeName $subject }}{{ end }}(ctx context.Context, subject {{ typeName $subject }}, tags ...{{ $typeName }}Tag) ([]Permission{{ $typeName }}, error) {
+  permissions := {{ $typeName }}PermissionCatalog(tags...)
+{{ if lt (len $permissions) $total }}  permissions = slices.DeleteFunc(permissions, func(permission Permission{{ $typeName }}) bool {
+    switch permission {
+    case {{ range $i, $name := $permissions }}{{ if $i }}, {{ end }}{{ $typeName }}{{ snakeToPascal $name }}{{ end }}:
+      return false
+    default:
+      return true
+    }
+  })
+{{ end }}  return authz.AllowedPermissions(ctx,
+    authz.Resource{Type: Type{{ $typeName }}, ID: authz.ID(resource)},
+    authz.Resource{Type: Type{{ typeName $subject }}, ID: authz.ID(subject)},
+    permissions,
+  )
+}
+
+{{ end }}func ({{ $var }} {{ $typeName }}) ToSubject() authz.Subject {
   return authz.Subject{Type: Type{{ $typeName }}, IDs: []authz.ID{authz.ID({{ $var }})}}
 }
 {{ range $perm := .Permissions }}{{ $permName := snakeToPascal $perm.Name }}{{ $inputName := (print "Check" $typeName $permName "Inputs") }}

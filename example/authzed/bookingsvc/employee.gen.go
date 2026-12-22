@@ -736,6 +736,24 @@ func (employee Employee) LookupViewEmployeeWildcardSubjects(ctx context.Context)
 	)
 }
 
+func (resource Employee) AllowedPermissionsForEmployee(ctx context.Context, subject Employee, tags ...EmployeeTag) ([]PermissionEmployee, error) {
+	permissions := EmployeePermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeEmployee, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Employee) AllowedPermissionsForUser(ctx context.Context, subject User, tags ...EmployeeTag) ([]PermissionEmployee, error) {
+	permissions := EmployeePermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeEmployee, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
 func (employee Employee) ToSubject() authz.Subject {
 	return authz.Subject{Type: TypeEmployee, IDs: []authz.ID{authz.ID(employee)}}
 }

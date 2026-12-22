@@ -1058,6 +1058,49 @@ func (document Document) LookupInheritedCollabUserWildcardSubjects(ctx context.C
 	)
 }
 
+func (resource Document) AllowedPermissionsForGroup(ctx context.Context, subject Group, tags ...DocumentTag) ([]PermissionDocument, error) {
+	permissions := DocumentPermissionCatalog(tags...)
+	permissions = slices.DeleteFunc(permissions, func(permission PermissionDocument) bool {
+		switch permission {
+		case DocumentView, DocumentEdit, DocumentAdmin:
+			return false
+		default:
+			return true
+		}
+	})
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeDocument, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeGroup, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Document) AllowedPermissionsForRole(ctx context.Context, subject Role, tags ...DocumentTag) ([]PermissionDocument, error) {
+	permissions := DocumentPermissionCatalog(tags...)
+	permissions = slices.DeleteFunc(permissions, func(permission PermissionDocument) bool {
+		switch permission {
+		case DocumentView, DocumentEdit, DocumentAdmin:
+			return false
+		default:
+			return true
+		}
+	})
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeDocument, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeRole, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Document) AllowedPermissionsForUser(ctx context.Context, subject User, tags ...DocumentTag) ([]PermissionDocument, error) {
+	permissions := DocumentPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeDocument, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
 func (document Document) ToSubject() authz.Subject {
 	return authz.Subject{Type: TypeDocument, IDs: []authz.ID{authz.ID(document)}}
 }

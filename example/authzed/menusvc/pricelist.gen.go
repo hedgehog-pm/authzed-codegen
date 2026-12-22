@@ -265,6 +265,15 @@ func (pricelist Pricelist) LookupWriteUserWildcardSubjects(ctx context.Context) 
 	)
 }
 
+func (resource Pricelist) AllowedPermissions(ctx context.Context, subject User, tags ...PricelistTag) ([]PermissionPricelist, error) {
+	permissions := PricelistPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypePricelist, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
 func (pricelist Pricelist) ToSubject() authz.Subject {
 	return authz.Subject{Type: TypePricelist, IDs: []authz.ID{authz.ID(pricelist)}}
 }
