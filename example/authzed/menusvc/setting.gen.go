@@ -48,6 +48,7 @@ func (permission PermissionSetting) Tags() []SettingTag {
 func (permission PermissionSetting) Description() string {
 	return permissionInfoSetting[permission].Description
 }
+
 const SettingOwner RelationSetting = "owner"
 
 type SettingOwnerObjects struct {
@@ -79,6 +80,23 @@ func SettingStringers(ids ...authz.StringConvertable) []Setting {
 
 func (setting Setting) ToList() []Setting {
 	return []Setting{setting}
+}
+
+func (resource Setting) Owner(subject Company) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeSetting, ID: authz.ID(resource)},
+		Relation: authz.Relation(SettingOwner),
+		Subject:  authz.Resource{Type: TypeCompany, ID: authz.ID(subject)},
+	}
+}
+
+func ReadSettingByOwner(ctx context.Context, subject Company) ([]Setting, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeSetting, authz.Relation(SettingOwner),
+		authz.Resource{Type: TypeCompany, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Setting](ids), nil
 }
 
 func (setting Setting) CreateOwnerRelations(ctx context.Context, objects SettingOwnerObjects) error {
@@ -253,6 +271,15 @@ func (setting Setting) LookupWriteUserWildcardSubjects(ctx context.Context) (boo
 			ID:   authz.ID(setting),
 		},
 		authz.Permission(SettingWrite), TypeUser,
+	)
+}
+
+func (resource Setting) AllowedPermissions(ctx context.Context, subject User, tags ...SettingTag) ([]PermissionSetting, error) {
+	permissions := SettingPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeSetting, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
 	)
 }
 

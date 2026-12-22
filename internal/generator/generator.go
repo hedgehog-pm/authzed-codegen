@@ -135,6 +135,15 @@ func (g *Generator) GenerateObjectSource(name string) error {
 		"referencingDefinitions": func(objType string) []string {
 			return subjRefs[objType]
 		},
+		"permissionsBySubject": func(d *DefinitionView) map[string][]string {
+			bySubject := make(map[string][]string)
+			for _, p := range d.Permissions {
+				for _, subject := range grantable[permKey(d.ObjectType.String(), p.Name)] {
+					bySubject[subject] = append(bySubject[subject], p.Name)
+				}
+			}
+			return bySubject
+		},
 		"permissionInputTypes": func(objectType string, perm string) []string {
 			treename := fmt.Sprintf("%s/%s", objectType, perm)
 			if types, ok := tree[treename]; ok {

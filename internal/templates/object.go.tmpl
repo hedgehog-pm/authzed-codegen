@@ -109,7 +109,30 @@ func ({{ $var }} {{ $typeName }}) ToList() []{{ $typeName }} {
   return []{{ $typeName }}{ {{ $var }} }
 }
 
-{{ range $rel := .Relations }}func ({{ $var }} {{ $typeName }}) Create{{ snakeToPascal $rel.Name}}Relations(ctx context.Context, objects {{ $typeName }}{{ snakeToPascal $rel.Name }}Objects) error {
+{{ with .WildcardRelations }}func {{ $typeName }}WildcardRelations() map[Relation{{ $typeName }}]func({{ $typeName }}) authz.Relationship {
+  return map[Relation{{ $typeName }}]func({{ $typeName }}) authz.Relationship{
+{{ range . }}    {{ $typeName }}{{ snakeToPascal .Name }}: {{ $typeName }}.{{ snakeToPascal .Name }},
+{{ end }}  }
+}
+
+{{ end }}{{ range .Relations }}{{ if eq (len .AllowedTypes) 1 }}{{ $subject := index .AllowedTypes 0 }}{{ if not (or $subject.SubRelation $subject.CaveatName $subject.IsExpiring) }}func (resource {{ $typeName }}) {{ snakeToPascal .Name }}({{ if not $subject.IsWildcard }}subject {{ typeName $subject.Namespace }}{{ end }}) authz.Relationship {
+  return authz.Relationship{
+    Resource: authz.Resource{Type: Type{{ $typeName }}, ID: authz.ID(resource)},
+    Relation: authz.Relation({{ $typeName }}{{ snakeToPascal .Name }}),
+    Subject: authz.Resource{Type: Type{{ typeName $subject.Namespace }}, ID: {{ if $subject.IsWildcard }}authz.WildcardID{{ else }}authz.ID(subject){{ end }}},
+  }
+}
+
+{{ if not $subject.IsWildcard }}func Read{{ $typeName }}By{{ snakeToPascal .Name }}(ctx context.Context, subject {{ typeName $subject.Namespace }}) ([]{{ $typeName }}, error) {
+  ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, Type{{ $typeName }}, authz.Relation({{ $typeName }}{{ snakeToPascal .Name }}),
+    authz.Resource{Type: Type{{ typeName $subject.Namespace }}, ID: authz.ID(subject)})
+  if err != nil {
+    return nil, err
+  }
+  return authz.FromIDs[{{ $typeName }}](ids), nil
+}
+
+{{ end }}{{ end }}{{ end }}{{ end }}{{ range $rel := .Relations }}func ({{ $var }} {{ $typeName }}) Create{{ snakeToPascal $rel.Name}}Relations(ctx context.Context, objects {{ $typeName }}{{ snakeToPascal $rel.Name }}Objects) error {
   {{ range $idx, $relType := $rel.AllowedTypes }}if len(objects.{{ $relType.IDFieldName }}) > 0 {
 {{ if $relType.CaveatName }}    var caveatCtx map[string]any
     if c := objects.Caveats.{{ $relType.CaveatFieldName }}; c != nil {
@@ -443,7 +466,24 @@ func ({{ $var }} {{ $typeName }}) Lookup{{ snakeToPascal $perm.Name }}{{ typeNam
 }
 {{ end }}{{ end }}
 
-func ({{ $var }} {{ $typeName }}) ToSubject() authz.Subject {
+{{ $subjects := permissionsBySubject .DefinitionView }}{{ $total := len .Permissions }}{{ range $subject, $permissions := $subjects }}func (resource {{ $typeName }}) AllowedPermissions{{ if gt (len $subjects) 1 }}For{{ typeName $subject }}{{ end }}(ctx context.Context, subject {{ typeName $subject }}, tags ...{{ $typeName }}Tag) ([]Permission{{ $typeName }}, error) {
+  permissions := {{ $typeName }}PermissionCatalog(tags...)
+{{ if lt (len $permissions) $total }}  permissions = slices.DeleteFunc(permissions, func(permission Permission{{ $typeName }}) bool {
+    switch permission {
+    case {{ range $i, $name := $permissions }}{{ if $i }}, {{ end }}{{ $typeName }}{{ snakeToPascal $name }}{{ end }}:
+      return false
+    default:
+      return true
+    }
+  })
+{{ end }}  return authz.AllowedPermissions(ctx,
+    authz.Resource{Type: Type{{ $typeName }}, ID: authz.ID(resource)},
+    authz.Resource{Type: Type{{ typeName $subject }}, ID: authz.ID(subject)},
+    permissions,
+  )
+}
+
+{{ end }}func ({{ $var }} {{ $typeName }}) ToSubject() authz.Subject {
   return authz.Subject{Type: Type{{ $typeName }}, IDs: []authz.ID{authz.ID({{ $var }})}}
 }
 {{ range $perm := .Permissions }}{{ $permName := snakeToPascal $perm.Name }}{{ $inputName := (print "Check" $typeName $permName "Inputs") }}

@@ -51,6 +51,7 @@ func (permission PermissionBrand) Tags() []BrandTag {
 func (permission PermissionBrand) Description() string {
 	return permissionInfoBrand[permission].Description
 }
+
 const BrandAdmin RelationBrand = "admin"
 
 type BrandAdminObjects struct {
@@ -94,6 +95,57 @@ func BrandStringers(ids ...authz.StringConvertable) []Brand {
 
 func (brand Brand) ToList() []Brand {
 	return []Brand{brand}
+}
+
+func (resource Brand) Admin(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeBrand, ID: authz.ID(resource)},
+		Relation: authz.Relation(BrandAdmin),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func ReadBrandByAdmin(ctx context.Context, subject User) ([]Brand, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeBrand, authz.Relation(BrandAdmin),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Brand](ids), nil
+}
+
+func (resource Brand) Manager(subject Employee) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeBrand, ID: authz.ID(resource)},
+		Relation: authz.Relation(BrandManager),
+		Subject:  authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)},
+	}
+}
+
+func ReadBrandByManager(ctx context.Context, subject Employee) ([]Brand, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeBrand, authz.Relation(BrandManager),
+		authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Brand](ids), nil
+}
+
+func (resource Brand) Employee(subject Employee) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeBrand, ID: authz.ID(resource)},
+		Relation: authz.Relation(BrandEmployee),
+		Subject:  authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)},
+	}
+}
+
+func ReadBrandByEmployee(ctx context.Context, subject Employee) ([]Brand, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeBrand, authz.Relation(BrandEmployee),
+		authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Brand](ids), nil
 }
 
 func (brand Brand) CreateAdminRelations(ctx context.Context, objects BrandAdminObjects) error {
@@ -652,6 +704,24 @@ func (brand Brand) LookupCreateBookingUserWildcardSubjects(ctx context.Context) 
 			ID:   authz.ID(brand),
 		},
 		authz.Permission(BrandCreateBooking), TypeUser,
+	)
+}
+
+func (resource Brand) AllowedPermissionsForEmployee(ctx context.Context, subject Employee, tags ...BrandTag) ([]PermissionBrand, error) {
+	permissions := BrandPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeBrand, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Brand) AllowedPermissionsForUser(ctx context.Context, subject User, tags ...BrandTag) ([]PermissionBrand, error) {
+	permissions := BrandPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeBrand, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
 	)
 }
 

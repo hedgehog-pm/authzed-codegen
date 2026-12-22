@@ -49,6 +49,20 @@ type DefinitionView struct {
 	Permissions []*PermissionView
 }
 
+func (d *DefinitionView) WildcardRelations() []*RelationView {
+	var result []*RelationView
+	for _, rel := range d.Relations {
+		if len(rel.AllowedTypes) != 1 {
+			continue
+		}
+		subject := rel.AllowedTypes[0]
+		if subject.IsWildcard && subject.SubRelation == "" && subject.CaveatName == "" && !subject.IsExpiring {
+			result = append(result, rel)
+		}
+	}
+	return result
+}
+
 func (d *DefinitionView) PermissionTags() []string {
 	var tags []string
 	for _, p := range d.Permissions {

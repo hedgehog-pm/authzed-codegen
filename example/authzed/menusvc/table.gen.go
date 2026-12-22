@@ -48,6 +48,7 @@ func (permission PermissionTable) Tags() []TableTag {
 func (permission PermissionTable) Description() string {
 	return permissionInfoTable[permission].Description
 }
+
 const TableOwner RelationTable = "owner"
 
 type TableOwnerObjects struct {
@@ -79,6 +80,23 @@ func TableStringers(ids ...authz.StringConvertable) []Table {
 
 func (table Table) ToList() []Table {
 	return []Table{table}
+}
+
+func (resource Table) Owner(subject Company) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeTable, ID: authz.ID(resource)},
+		Relation: authz.Relation(TableOwner),
+		Subject:  authz.Resource{Type: TypeCompany, ID: authz.ID(subject)},
+	}
+}
+
+func ReadTableByOwner(ctx context.Context, subject Company) ([]Table, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeTable, authz.Relation(TableOwner),
+		authz.Resource{Type: TypeCompany, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Table](ids), nil
 }
 
 func (table Table) CreateOwnerRelations(ctx context.Context, objects TableOwnerObjects) error {
@@ -253,6 +271,15 @@ func (table Table) LookupWriteUserWildcardSubjects(ctx context.Context) (bool, e
 			ID:   authz.ID(table),
 		},
 		authz.Permission(TableWrite), TypeUser,
+	)
+}
+
+func (resource Table) AllowedPermissions(ctx context.Context, subject User, tags ...TableTag) ([]PermissionTable, error) {
+	permissions := TablePermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeTable, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
 	)
 }
 

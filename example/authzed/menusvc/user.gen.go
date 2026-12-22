@@ -50,6 +50,7 @@ func (permission PermissionUser) Tags() []UserTag {
 func (permission PermissionUser) Description() string {
 	return permissionInfoUser[permission].Description
 }
+
 const UserBelongsCompany RelationUser = "belongs_company"
 
 type UserBelongsCompanyObjects struct {
@@ -81,6 +82,23 @@ func UserStringers(ids ...authz.StringConvertable) []User {
 
 func (user User) ToList() []User {
 	return []User{user}
+}
+
+func (resource User) BelongsCompany(subject Company) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeUser, ID: authz.ID(resource)},
+		Relation: authz.Relation(UserBelongsCompany),
+		Subject:  authz.Resource{Type: TypeCompany, ID: authz.ID(subject)},
+	}
+}
+
+func ReadUserByBelongsCompany(ctx context.Context, subject Company) ([]User, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeUser, authz.Relation(UserBelongsCompany),
+		authz.Resource{Type: TypeCompany, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[User](ids), nil
 }
 
 func (user User) CreateBelongsCompanyRelations(ctx context.Context, objects UserBelongsCompanyObjects) error {
@@ -288,6 +306,15 @@ func (user User) LookupManageUserWildcardSubjects(ctx context.Context) (bool, er
 			ID:   authz.ID(user),
 		},
 		authz.Permission(UserManage), TypeUser,
+	)
+}
+
+func (resource User) AllowedPermissions(ctx context.Context, subject User, tags ...UserTag) ([]PermissionUser, error) {
+	permissions := UserPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeUser, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
 	)
 }
 

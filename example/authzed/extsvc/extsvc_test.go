@@ -1783,24 +1783,6 @@ func TestFolder_IDsOf_RoundTripEquivalent(t *testing.T) {
 		"IDsOf projects the same IDs the pre-AUZ-010 API would have returned")
 }
 
-// AUZ-014 — consistency mode opt-in.
-//
-// SpiceDB's CheckPermission honors a Consistency field on the wire. The
-// engine hardcodes a time-based policy (AtExactSnapshot post-write, nil
-// otherwise). For security-sensitive checks where stale reads are
-// unacceptable, callers can opt into ConsistencyFullyConsistent via
-// authz.WithConsistency(ctx, mode).
-//
-// Note: AUZ-011 Discoveries hypothesized that AtExactSnapshot masks
-// wall-clock expiration on userset tuples. Empirical re-verification
-// during AUZ-014 (same fixture, same sleep timing) shows expired
-// userset tuples are filtered under both default and FullyConsistent
-// modes — SpiceDB enforces wall-clock expiration regardless of the
-// snapshot revision pin. The AUZ-011 Discovery may have been a transient
-// observation. AUZ-014's value is independent: caller-controlled per-call
-// consistency override for security-sensitive workloads where the engine's
-// time-based default policy isn't strong enough.
-
 func TestFolder_TempCollab_ExpiredUserset_FullConsistencyDenies(t *testing.T) {
 	// Demonstrates the override path: caller opts into FullyConsistent.
 	// SpiceDB evaluates against most-up-to-date data + wall-clock;
@@ -1826,7 +1808,7 @@ func TestFolder_TempCollab_ExpiredUserset_FullConsistencyDenies(t *testing.T) {
 	time.Sleep(250 * time.Millisecond)
 
 	// Override — security-sensitive caller opts out of cached snapshot.
-	freshCtx := authz.WithConsistency(ctx, authz.ConsistencyFullyConsistent)
+	freshCtx := authz.WithConsistency(ctx, authz.FullyConsistent())
 	_, err := folder.CheckTempCollabView(freshCtx, extsvc.CheckFolderTempCollabViewInputs{
 		TeamAdmin: []extsvc.Team{team},
 	})
@@ -1852,7 +1834,7 @@ func TestFolder_ExpiringBrowse_FullConsistencyDeniesAfterExpiry(t *testing.T) {
 
 	time.Sleep(200 * time.Millisecond)
 
-	freshCtx := authz.WithConsistency(ctx, authz.ConsistencyFullyConsistent)
+	freshCtx := authz.WithConsistency(ctx, authz.FullyConsistent())
 	_, err := folder.CheckExpiringBrowse(freshCtx, extsvc.CheckFolderExpiringBrowseInputs{
 		User: []extsvc.User{"u-cm-direct"},
 	})
@@ -1870,7 +1852,7 @@ func TestFolder_FullConsistency_NonExpiringTuple_StillGrants(t *testing.T) {
 		User: []extsvc.User{"u-cm-happy"},
 	}))
 
-	freshCtx := authz.WithConsistency(ctx, authz.ConsistencyFullyConsistent)
+	freshCtx := authz.WithConsistency(ctx, authz.FullyConsistent())
 	ok, err := folder.CheckBrowse(freshCtx, extsvc.CheckFolderBrowseInputs{
 		User: []extsvc.User{"u-cm-happy"},
 	})

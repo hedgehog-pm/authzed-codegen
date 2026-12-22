@@ -47,6 +47,7 @@ func (permission PermissionGroup) Tags() []GroupTag {
 func (permission PermissionGroup) Description() string {
 	return permissionInfoGroup[permission].Description
 }
+
 type Group authz.ID
 
 type GroupLookupResult struct {

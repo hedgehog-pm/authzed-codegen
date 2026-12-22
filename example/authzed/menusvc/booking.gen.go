@@ -52,6 +52,7 @@ func (permission PermissionBooking) Tags() []BookingTag {
 func (permission PermissionBooking) Description() string {
 	return permissionInfoBooking[permission].Description
 }
+
 const BookingOwner RelationBooking = "owner"
 
 type BookingOwnerObjects struct {
@@ -147,6 +148,23 @@ func BookingStringers(ids ...authz.StringConvertable) []Booking {
 
 func (booking Booking) ToList() []Booking {
 	return []Booking{booking}
+}
+
+func (resource Booking) Owner(subject Company) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeBooking, ID: authz.ID(resource)},
+		Relation: authz.Relation(BookingOwner),
+		Subject:  authz.Resource{Type: TypeCompany, ID: authz.ID(subject)},
+	}
+}
+
+func ReadBookingByOwner(ctx context.Context, subject Company) ([]Booking, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeBooking, authz.Relation(BookingOwner),
+		authz.Resource{Type: TypeCompany, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Booking](ids), nil
 }
 
 func (booking Booking) CreateOwnerRelations(ctx context.Context, objects BookingOwnerObjects) error {
@@ -1845,6 +1863,32 @@ func (booking Booking) LookupDupTypedCheckUserWildcardSubjects(ctx context.Conte
 			ID:   authz.ID(booking),
 		},
 		authz.Permission(BookingDupTypedCheck), TypeUser,
+	)
+}
+
+func (resource Booking) AllowedPermissionsForCustomer(ctx context.Context, subject Customer, tags ...BookingTag) ([]PermissionBooking, error) {
+	permissions := BookingPermissionCatalog(tags...)
+	permissions = slices.DeleteFunc(permissions, func(permission PermissionBooking) bool {
+		switch permission {
+		case BookingWrite, BookingMultiTemporalCheck, BookingSharedCavCheck:
+			return false
+		default:
+			return true
+		}
+	})
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeBooking, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeCustomer, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Booking) AllowedPermissionsForUser(ctx context.Context, subject User, tags ...BookingTag) ([]PermissionBooking, error) {
+	permissions := BookingPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeBooking, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
 	)
 }
 

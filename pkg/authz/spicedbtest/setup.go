@@ -119,7 +119,7 @@ func Start(ctx context.Context, schemaSDL string) (*Sandbox, error) {
 	}
 
 	return &Sandbox{
-		Engine:    spicedb.NewEngine(authzedClient, 3*time.Second),
+		Engine:    spicedb.NewEngine(authzedClient),
 		Client:    authzedClient,
 		Addr:      addr,
 		terminate: cleanup,

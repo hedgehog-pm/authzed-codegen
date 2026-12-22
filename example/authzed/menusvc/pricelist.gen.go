@@ -48,6 +48,7 @@ func (permission PermissionPricelist) Tags() []PricelistTag {
 func (permission PermissionPricelist) Description() string {
 	return permissionInfoPricelist[permission].Description
 }
+
 const PricelistOwner RelationPricelist = "owner"
 
 type PricelistOwnerObjects struct {
@@ -79,6 +80,23 @@ func PricelistStringers(ids ...authz.StringConvertable) []Pricelist {
 
 func (pricelist Pricelist) ToList() []Pricelist {
 	return []Pricelist{pricelist}
+}
+
+func (resource Pricelist) Owner(subject Company) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypePricelist, ID: authz.ID(resource)},
+		Relation: authz.Relation(PricelistOwner),
+		Subject:  authz.Resource{Type: TypeCompany, ID: authz.ID(subject)},
+	}
+}
+
+func ReadPricelistByOwner(ctx context.Context, subject Company) ([]Pricelist, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypePricelist, authz.Relation(PricelistOwner),
+		authz.Resource{Type: TypeCompany, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Pricelist](ids), nil
 }
 
 func (pricelist Pricelist) CreateOwnerRelations(ctx context.Context, objects PricelistOwnerObjects) error {
@@ -253,6 +271,15 @@ func (pricelist Pricelist) LookupWriteUserWildcardSubjects(ctx context.Context) 
 			ID:   authz.ID(pricelist),
 		},
 		authz.Permission(PricelistWrite), TypeUser,
+	)
+}
+
+func (resource Pricelist) AllowedPermissions(ctx context.Context, subject User, tags ...PricelistTag) ([]PermissionPricelist, error) {
+	permissions := PricelistPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypePricelist, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
 	)
 }
 

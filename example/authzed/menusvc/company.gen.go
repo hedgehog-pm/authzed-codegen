@@ -52,6 +52,7 @@ func (permission PermissionCompany) Tags() []CompanyTag {
 func (permission PermissionCompany) Description() string {
 	return permissionInfoCompany[permission].Description
 }
+
 const CompanyAdmin RelationCompany = "admin"
 
 type CompanyAdminObjects struct {
@@ -95,6 +96,57 @@ func CompanyStringers(ids ...authz.StringConvertable) []Company {
 
 func (company Company) ToList() []Company {
 	return []Company{company}
+}
+
+func (resource Company) Admin(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeCompany, ID: authz.ID(resource)},
+		Relation: authz.Relation(CompanyAdmin),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func ReadCompanyByAdmin(ctx context.Context, subject User) ([]Company, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeCompany, authz.Relation(CompanyAdmin),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Company](ids), nil
+}
+
+func (resource Company) Manager(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeCompany, ID: authz.ID(resource)},
+		Relation: authz.Relation(CompanyManager),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func ReadCompanyByManager(ctx context.Context, subject User) ([]Company, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeCompany, authz.Relation(CompanyManager),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Company](ids), nil
+}
+
+func (resource Company) Employee(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeCompany, ID: authz.ID(resource)},
+		Relation: authz.Relation(CompanyEmployee),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func ReadCompanyByEmployee(ctx context.Context, subject User) ([]Company, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeCompany, authz.Relation(CompanyEmployee),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Company](ids), nil
 }
 
 func (company Company) CreateAdminRelations(ctx context.Context, objects CompanyAdminObjects) error {
@@ -643,6 +695,15 @@ func (company Company) LookupCreateOrderUserWildcardSubjects(ctx context.Context
 			ID:   authz.ID(company),
 		},
 		authz.Permission(CompanyCreateOrder), TypeUser,
+	)
+}
+
+func (resource Company) AllowedPermissions(ctx context.Context, subject User, tags ...CompanyTag) ([]PermissionCompany, error) {
+	permissions := CompanyPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeCompany, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
 	)
 }
 

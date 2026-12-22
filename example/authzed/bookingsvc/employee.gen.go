@@ -51,6 +51,7 @@ func (permission PermissionEmployee) Tags() []EmployeeTag {
 func (permission PermissionEmployee) Description() string {
 	return permissionInfoEmployee[permission].Description
 }
+
 const EmployeeAccount RelationEmployee = "account"
 
 type EmployeeAccountObjects struct {
@@ -98,6 +99,54 @@ func EmployeeStringers(ids ...authz.StringConvertable) []Employee {
 
 func (employee Employee) ToList() []Employee {
 	return []Employee{employee}
+}
+
+func EmployeeWildcardRelations() map[RelationEmployee]func(Employee) authz.Relationship {
+	return map[RelationEmployee]func(Employee) authz.Relationship{
+		EmployeeViewer: Employee.Viewer,
+	}
+}
+
+func (resource Employee) Account(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeEmployee, ID: authz.ID(resource)},
+		Relation: authz.Relation(EmployeeAccount),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func ReadEmployeeByAccount(ctx context.Context, subject User) ([]Employee, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeEmployee, authz.Relation(EmployeeAccount),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Employee](ids), nil
+}
+
+func (resource Employee) BelongsBrand(subject Brand) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeEmployee, ID: authz.ID(resource)},
+		Relation: authz.Relation(EmployeeBelongsBrand),
+		Subject:  authz.Resource{Type: TypeBrand, ID: authz.ID(subject)},
+	}
+}
+
+func ReadEmployeeByBelongsBrand(ctx context.Context, subject Brand) ([]Employee, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeEmployee, authz.Relation(EmployeeBelongsBrand),
+		authz.Resource{Type: TypeBrand, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Employee](ids), nil
+}
+
+func (resource Employee) Viewer() authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeEmployee, ID: authz.ID(resource)},
+		Relation: authz.Relation(EmployeeViewer),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.WildcardID},
+	}
 }
 
 func (employee Employee) CreateAccountRelations(ctx context.Context, objects EmployeeAccountObjects) error {
@@ -702,6 +751,24 @@ func (employee Employee) LookupViewEmployeeWildcardSubjects(ctx context.Context)
 			ID:   authz.ID(employee),
 		},
 		authz.Permission(EmployeeView), TypeEmployee,
+	)
+}
+
+func (resource Employee) AllowedPermissionsForEmployee(ctx context.Context, subject Employee, tags ...EmployeeTag) ([]PermissionEmployee, error) {
+	permissions := EmployeePermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeEmployee, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Employee) AllowedPermissionsForUser(ctx context.Context, subject User, tags ...EmployeeTag) ([]PermissionEmployee, error) {
+	permissions := EmployeePermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeEmployee, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
 	)
 }
 

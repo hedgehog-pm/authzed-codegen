@@ -50,6 +50,7 @@ func (permission PermissionTeam) Tags() []TeamTag {
 func (permission PermissionTeam) Description() string {
 	return permissionInfoTeam[permission].Description
 }
+
 const TeamOwner RelationTeam = "owner"
 
 type TeamOwnerObjects struct {
@@ -87,6 +88,40 @@ func TeamStringers(ids ...authz.StringConvertable) []Team {
 
 func (team Team) ToList() []Team {
 	return []Team{team}
+}
+
+func (resource Team) Owner(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeTeam, ID: authz.ID(resource)},
+		Relation: authz.Relation(TeamOwner),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func ReadTeamByOwner(ctx context.Context, subject User) ([]Team, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeTeam, authz.Relation(TeamOwner),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Team](ids), nil
+}
+
+func (resource Team) Manager(subject User) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeTeam, ID: authz.ID(resource)},
+		Relation: authz.Relation(TeamManager),
+		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+	}
+}
+
+func ReadTeamByManager(ctx context.Context, subject User) ([]Team, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeTeam, authz.Relation(TeamManager),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Team](ids), nil
 }
 
 func (team Team) CreateOwnerRelations(ctx context.Context, objects TeamOwnerObjects) error {
@@ -353,6 +388,15 @@ func (team Team) LookupAdminUserWildcardSubjects(ctx context.Context) (bool, err
 			ID:   authz.ID(team),
 		},
 		authz.Permission(TeamAdmin), TypeUser,
+	)
+}
+
+func (resource Team) AllowedPermissions(ctx context.Context, subject User, tags ...TeamTag) ([]PermissionTeam, error) {
+	permissions := TeamPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeTeam, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
 	)
 }
 

@@ -51,6 +51,7 @@ func (permission PermissionDocument) Tags() []DocumentTag {
 func (permission PermissionDocument) Description() string {
 	return permissionInfoDocument[permission].Description
 }
+
 const DocumentParent RelationDocument = "parent"
 
 type DocumentParentObjects struct {
@@ -89,6 +90,23 @@ func DocumentStringers(ids ...authz.StringConvertable) []Document {
 
 func (document Document) ToList() []Document {
 	return []Document{document}
+}
+
+func (resource Document) Parent(subject Folder) authz.Relationship {
+	return authz.Relationship{
+		Resource: authz.Resource{Type: TypeDocument, ID: authz.ID(resource)},
+		Relation: authz.Relation(DocumentParent),
+		Subject:  authz.Resource{Type: TypeFolder, ID: authz.ID(subject)},
+	}
+}
+
+func ReadDocumentByParent(ctx context.Context, subject Folder) ([]Document, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeDocument, authz.Relation(DocumentParent),
+		authz.Resource{Type: TypeFolder, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Document](ids), nil
 }
 
 func (document Document) CreateParentRelations(ctx context.Context, objects DocumentParentObjects) error {
@@ -1046,6 +1064,49 @@ func (document Document) LookupInheritedCollabUserWildcardSubjects(ctx context.C
 			ID:   authz.ID(document),
 		},
 		authz.Permission(DocumentInheritedCollab), TypeUser,
+	)
+}
+
+func (resource Document) AllowedPermissionsForGroup(ctx context.Context, subject Group, tags ...DocumentTag) ([]PermissionDocument, error) {
+	permissions := DocumentPermissionCatalog(tags...)
+	permissions = slices.DeleteFunc(permissions, func(permission PermissionDocument) bool {
+		switch permission {
+		case DocumentView, DocumentEdit, DocumentAdmin:
+			return false
+		default:
+			return true
+		}
+	})
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeDocument, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeGroup, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Document) AllowedPermissionsForRole(ctx context.Context, subject Role, tags ...DocumentTag) ([]PermissionDocument, error) {
+	permissions := DocumentPermissionCatalog(tags...)
+	permissions = slices.DeleteFunc(permissions, func(permission PermissionDocument) bool {
+		switch permission {
+		case DocumentView, DocumentEdit, DocumentAdmin:
+			return false
+		default:
+			return true
+		}
+	})
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeDocument, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeRole, ID: authz.ID(subject)},
+		permissions,
+	)
+}
+
+func (resource Document) AllowedPermissionsForUser(ctx context.Context, subject User, tags ...DocumentTag) ([]PermissionDocument, error) {
+	permissions := DocumentPermissionCatalog(tags...)
+	return authz.AllowedPermissions(ctx,
+		authz.Resource{Type: TypeDocument, ID: authz.ID(resource)},
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
+		permissions,
 	)
 }
 

@@ -44,6 +44,7 @@ func (permission PermissionProduct) Tags() []ProductTag {
 func (permission PermissionProduct) Description() string {
 	return permissionInfoProduct[permission].Description
 }
+
 type Product authz.ID
 
 type ProductLookupResult struct {

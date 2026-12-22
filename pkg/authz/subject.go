@@ -44,7 +44,17 @@ func WithSubject(ctx context.Context, provider SubjectProvider) context.Context 
 	return context.WithValue(ctx, subjectKey{}, contextSubject{typ: subject.Type, id: id})
 }
 
-// Require checks the context subject at full consistency. The callback
+// IsSubject сравнивает тип и ID с субъектом, установленным через WithSubject.
+func IsSubject(ctx context.Context, provider SubjectProvider) bool {
+	current, ok := ctx.Value(subjectKey{}).(contextSubject)
+	if !ok || current.id == "" || provider == nil {
+		return false
+	}
+	subject := provider.ToSubject()
+	return current.typ == subject.Type && len(subject.IDs) == 1 && current.id == subject.IDs[0]
+}
+
+// Require checks the context subject using the request consistency policy. The callback
 // adapts the subject to the existing generated Check method.
 func Require(ctx context.Context, check func(context.Context, Subject) (bool, error)) error {
 	subject, _ := ctx.Value(subjectKey{}).(contextSubject)
@@ -52,7 +62,7 @@ func Require(ctx context.Context, check func(context.Context, Subject) (bool, er
 		return ErrNoSubject
 	}
 
-	allowed, err := check(WithConsistency(ctx, ConsistencyFullyConsistent), Subject{
+	allowed, err := check(ctx, Subject{
 		Type: subject.typ,
 		IDs:  []ID{subject.id},
 	})
