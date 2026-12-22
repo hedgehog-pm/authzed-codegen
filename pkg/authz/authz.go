@@ -90,27 +90,15 @@ type DriftEntry struct {
 	Raw         *v1.ReflectionSchemaDiff
 }
 
-// ConsistencyMode controls how strongly read-side methods (Check, Lookup,
-// Read) observe writes when evaluating against SpiceDB. Set per-call via
-// WithConsistency(ctx, mode); the *spicedb.Engine reads the override
-// internally. Per-call override; engine's existing recent-token logic
-// remains the default.
+// ConsistencyMode selects the revision used by checks, lookups and reads.
 type ConsistencyMode int
 
 const (
-	// ConsistencyDefault preserves the engine's existing behavior: pin to
-	// AtExactSnapshot when a recent write token is available (within the
-	// engine's durationExpire window), otherwise fall through to SpiceDB's
-	// MinimumLatency default. Optimised for read-your-own-writes.
-	ConsistencyDefault ConsistencyMode = 0
-
-	// ConsistencyFullyConsistent forces SpiceDB to evaluate against the
-	// most up-to-date data, bypassing any cached snapshot. Slower than
-	// default; required for security-sensitive checks where stale reads
-	// are unacceptable AND for any check that depends on wall-clock
-	// semantics like expiration filtering on userset tuples (per
-	// AUZ-011 Discoveries).
-	ConsistencyFullyConsistent ConsistencyMode = 1
+	// ConsistencyDefault inherits the engine policy, which defaults to full consistency.
+	ConsistencyDefault ConsistencyMode = iota
+	ConsistencyFullyConsistent
+	// ConsistencyMinimizeLatency permits stale reads.
+	ConsistencyMinimizeLatency
 )
 
 // consistencyKey is the unexported context-value key for the
@@ -127,8 +115,7 @@ func WithConsistency(ctx context.Context, mode ConsistencyMode) context.Context 
 }
 
 // GetConsistency returns the consistency mode set on the context, or
-// ConsistencyDefault if not set. Engine impls call this from
-// getConsistencySnapshot to drive the per-call wire selection.
+// ConsistencyDefault if not set.
 func GetConsistency(ctx context.Context) ConsistencyMode {
 	if mode, ok := ctx.Value(consistencyKey{}).(ConsistencyMode); ok {
 		return mode

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"reflect"
-	"sync"
 	"time"
 
 	"github.com/hedgehog-pm/authzed-codegen/pkg/authz"
@@ -18,27 +17,16 @@ import (
 )
 
 type Engine struct {
-	client *authzed.Client
-
-	production bool
-
-	durationExpire time.Duration
-	tokenMu        sync.Mutex
-	token          string
-	setTokenTime   int64
+	client             *authzed.Client
+	production         bool
+	defaultConsistency authz.ConsistencyMode
 }
 
 var _ authz.Engine = &Engine{}
 
-func NewEngine(client *authzed.Client, durationExpireToken time.Duration) *Engine {
-	if durationExpireToken == 0 {
-		durationExpireToken = 3 * time.Second
-	}
-
-	return &Engine{
-		client:         client,
-		durationExpire: durationExpireToken,
-	}
+// NewEngine uses fully consistent reads unless explicitly configured otherwise.
+func NewEngine(client *authzed.Client, defaultConsistency authz.ConsistencyMode) *Engine {
+	return &Engine{client: client, defaultConsistency: defaultConsistency}
 }
 
 func (e *Engine) debugLog(format string, args ...interface{}) {
@@ -51,50 +39,15 @@ func (e *Engine) SetProduction(yes bool) {
 	e.production = yes
 }
 
-func (e *Engine) setToken(token string) {
-	e.debugLog("Setting token: %s", token)
-	e.tokenMu.Lock()
-	defer e.tokenMu.Unlock()
-	e.token = token
-	e.setTokenTime = time.Now().UnixNano()
-}
-
-// SetSnapshotToken advances the engine's stored ZedToken so subsequent
-// reads pin to that snapshot. Use this when a write happens outside
-// the engine's own write methods (e.g. tests that write a caveated
-// relationship via the underlying authzed-go client because the
-// codegen does not yet emit write-time caveat attachment, AUZ-006).
-// Without this, snapshot reads would see a pre-write view and mask
-// the new tuple.
-func (e *Engine) SetSnapshotToken(token string) {
-	e.setToken(token)
-}
-
-func (e *Engine) getConsistencySnapshot(ctx context.Context) *v1.Consistency {
-	switch authz.GetConsistency(ctx) {
-	case authz.ConsistencyFullyConsistent:
-		e.debugLog("Using full consistency (ctx override)")
-		return &v1.Consistency{
-			Requirement: &v1.Consistency_FullyConsistent{FullyConsistent: true},
-		}
+func (e *Engine) consistency(ctx context.Context) *v1.Consistency {
+	mode := authz.GetConsistency(ctx)
+	if mode == authz.ConsistencyDefault {
+		mode = e.defaultConsistency
 	}
-
-	e.tokenMu.Lock()
-	defer e.tokenMu.Unlock()
-	now := time.Now().UnixNano()
-	if now-e.setTokenTime > e.durationExpire.Nanoseconds() {
-		e.debugLog("Using default consistency")
-		return nil
+	if mode == authz.ConsistencyMinimizeLatency {
+		return &v1.Consistency{Requirement: &v1.Consistency_MinimizeLatency{MinimizeLatency: true}}
 	}
-
-	e.debugLog("Using consistency snapshot with token: %s", e.token)
-	return &v1.Consistency{
-		Requirement: &v1.Consistency_AtExactSnapshot{
-			AtExactSnapshot: &v1.ZedToken{
-				Token: e.token,
-			},
-		},
-	}
+	return &v1.Consistency{Requirement: &v1.Consistency_FullyConsistent{FullyConsistent: true}}
 }
 
 // CreateRelationsWithExpiration writes per-tuple OptionalExpiresAt
@@ -145,12 +98,7 @@ func (e *Engine) CreateRelationsWithExpiration(ctx context.Context, to authz.Res
 		})
 	}
 
-	res, err := e.client.WriteRelationships(ctx, &v1.WriteRelationshipsRequest{Updates: updates})
-	if err != nil {
-		return err
-	}
-	e.setToken(res.WrittenAt.Token)
-	return nil
+	return e.writeUpdates(ctx, updates)
 }
 
 func (e *Engine) CreateRelationsWithCaveat(ctx context.Context, to authz.Resource, relation authz.Relation, subject authz.Type, ids []authz.ID, caveatName string, caveatParams map[string]any) error {
@@ -185,12 +133,7 @@ func (e *Engine) CreateRelationsWithCaveat(ctx context.Context, to authz.Resourc
 		})
 	}
 
-	res, err := e.client.WriteRelationships(ctx, &v1.WriteRelationshipsRequest{Updates: updates})
-	if err != nil {
-		return err
-	}
-	e.setToken(res.WrittenAt.Token)
-	return nil
+	return e.writeUpdates(ctx, updates)
 }
 
 func (e *Engine) CreateRelations(ctx context.Context, to authz.Resource, relation authz.Relation, subject authz.Type, ids []authz.ID) error {
@@ -251,12 +194,8 @@ func directUpdate(resource authz.Resource, relation authz.Relation, subject auth
 }
 
 func (e *Engine) writeUpdates(ctx context.Context, updates []*v1.RelationshipUpdate) error {
-	res, err := e.client.WriteRelationships(ctx, &v1.WriteRelationshipsRequest{Updates: updates})
-	if err != nil {
-		return err
-	}
-	e.setToken(res.WrittenAt.Token)
-	return nil
+	_, err := e.client.WriteRelationships(ctx, &v1.WriteRelationshipsRequest{Updates: updates})
+	return err
 }
 
 // CreateRelationsToUserset writes userset references — `Subject.OptionalRelation`
@@ -315,12 +254,7 @@ func (e *Engine) CreateRelationsToUserset(ctx context.Context, to authz.Resource
 		})
 	}
 
-	res, err := e.client.WriteRelationships(ctx, &v1.WriteRelationshipsRequest{Updates: updates})
-	if err != nil {
-		return err
-	}
-	e.setToken(res.WrittenAt.Token)
-	return nil
+	return e.writeUpdates(ctx, updates)
 }
 
 func (e *Engine) DeleteRelationsMatching(ctx context.Context, f authz.RelationFilter, opts authz.DeleteOptions) (authz.DeletionProgress, error) {
@@ -358,8 +292,6 @@ func (e *Engine) DeleteRelationsMatching(ctx context.Context, f authz.RelationFi
 		return authz.DeletionProgress{}, err
 	}
 
-	e.setToken(res.DeletedAt.Token)
-
 	return authz.DeletionProgress{
 		Deleted:  res.RelationshipsDeletedCount,
 		Complete: res.DeletionProgress != v1.DeleteRelationshipsResponse_DELETION_PROGRESS_PARTIAL,
@@ -371,7 +303,7 @@ func (e *Engine) CheckPermissionWithCaveat(ctx context.Context, dest authz.Resou
 		return authz.ErrNoInput // never grant on an empty subject list (AUZ-026)
 	}
 	e.debugLog("Checking permission with caveat: dest=%v, has=%v, subject=%v, audIDs=%v, params=%v", dest, has, subject, audIDs, caveatParams)
-	consistency := e.getConsistencySnapshot(ctx)
+	consistency := e.consistency(ctx)
 
 	caveatCtx, err := serializeCaveatMap(caveatParams)
 	if err != nil {
@@ -486,7 +418,7 @@ func (e *Engine) CheckPermission(ctx context.Context, dest authz.Resource, has a
 		return authz.ErrNoInput // never grant on an empty subject list (AUZ-026)
 	}
 	e.debugLog("Checking permission: dest=%v, has=%v, subject=%v, audIDs=%v", dest, has, subject, audIDs)
-	consistency := e.getConsistencySnapshot(ctx)
+	consistency := e.consistency(ctx)
 
 	for _, id := range audIDs {
 		e.debugLog("Processing id: %v", id) // Added debug log
@@ -533,7 +465,7 @@ func (e *Engine) LookupResourcesUserset(ctx context.Context, from authz.Type, ma
 // the plain object subject.
 func (e *Engine) lookupResources(ctx context.Context, from authz.Type, match authz.Permission, subject authz.Type, byIDs []authz.ID, subRelation string, caveatParams map[string]any) (authz.LookupResult, error) {
 	e.debugLog("Looking up resources: from=%v, match=%v, subject=%v#%v, byIDs=%v, caveatParams=%v", from, match, subject, subRelation, byIDs, caveatParams)
-	consistency := e.getConsistencySnapshot(ctx)
+	consistency := e.consistency(ctx)
 
 	caveatCtx, err := serializeCaveatMap(caveatParams)
 	if err != nil {
@@ -597,7 +529,7 @@ func (e *Engine) LookupSubjects(ctx context.Context, on authz.Resource, permissi
 
 func (e *Engine) LookupSubjectsWithCaveat(ctx context.Context, on authz.Resource, permission authz.Permission, subject authz.Type, caveatParams map[string]any) (authz.LookupResult, error) {
 	e.debugLog("Looking up subjects: on=%v, permission=%v, subject=%v, caveatParams=%v", on, permission, subject, caveatParams)
-	consistency := e.getConsistencySnapshot(ctx)
+	consistency := e.consistency(ctx)
 
 	caveatCtx, err := serializeCaveatMap(caveatParams)
 	if err != nil {
@@ -673,7 +605,7 @@ func (e *Engine) CheckPermissionUserset(ctx context.Context, dest authz.Resource
 		}
 	}
 
-	consistency := e.getConsistencySnapshot(ctx)
+	consistency := e.consistency(ctx)
 	for _, id := range audIDs {
 		res, err := e.client.CheckPermission(ctx, &v1.CheckPermissionRequest{
 			Consistency: consistency,
@@ -700,7 +632,7 @@ func (e *Engine) CheckPermissionUserset(ctx context.Context, dest authz.Resource
 
 func (e *Engine) ReadRelations(ctx context.Context, from authz.Resource, relation authz.Relation, subject authz.Type) ([]authz.RelationTuple, error) {
 	e.debugLog("Reading relations: from=%v, relation=%v, subject=%v", from, relation, subject)
-	consistency := e.getConsistencySnapshot(ctx)
+	consistency := e.consistency(ctx)
 	tuples := []authz.RelationTuple{}
 
 	res, err := e.client.ReadRelationships(ctx, &v1.ReadRelationshipsRequest{

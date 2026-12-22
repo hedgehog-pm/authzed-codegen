@@ -348,20 +348,11 @@ See `docs/spec-007-conditional-permission-signal.md` for the Check path, `docs/s
 
 ## Consistency
 
-The `*spicedb.Engine` defaults to a time-based consistency policy: pin to `AtExactSnapshot` when a recent write token exists (read-your-own-writes), fall through to SpiceDB's `MinimumLatency` otherwise. For security-sensitive checks where stale reads are unacceptable, opt into `FullyConsistent`:
+`spicedb.NewEngine(client, authz.ConsistencyDefault)` uses fully consistent checks, lookups and reads. Writes do not change the revision used by later requests.
 
-```go
-// Default behavior — recent-token-or-nil from the engine's time-based policy:
-err := folder.CheckTenantedBrowse(ctx, input)
+The second argument now selects a consistency mode. Replace old duration arguments with `authz.ConsistencyDefault` and remove calls to `SetSnapshotToken`.
 
-// Force fresh evaluation — bypasses cached snapshot:
-ctx = authz.WithConsistency(ctx, authz.ConsistencyFullyConsistent)
-err := folder.CheckTenantedBrowse(ctx, input)
-```
-
-The override is per-call via context. Caller scopes it at the request boundary; all downstream Check / Lookup / Read methods called with that ctx honor the mode automatically. Zero codegen change — ctx already flows through every generated method.
-
-Token-based modes (`AtLeastAsFresh`, `AtExactSnapshot` with caller-supplied tokens) are deferred — the engine already uses `AtExactSnapshot` internally for read-your-own-writes. See `docs/spec-009-consistency-mode-opt-in.md`.
+For reads that tolerate stale results, pass `authz.ConsistencyMinimizeLatency` to the constructor or use `authz.WithConsistency(ctx, authz.ConsistencyMinimizeLatency)` for one request. The generated Require methods always use full consistency.
 
 ## Schema Drift Detection
 
