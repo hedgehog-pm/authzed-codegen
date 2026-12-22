@@ -90,6 +90,15 @@ func (resource Table) Owner(subject Company) authz.Relationship {
 	}
 }
 
+func ReadTableByOwner(ctx context.Context, subject Company) ([]Table, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeTable, authz.Relation(TableOwner),
+		authz.Resource{Type: TypeCompany, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Table](ids), nil
+}
+
 func (table Table) CreateOwnerRelations(ctx context.Context, objects TableOwnerObjects) error {
 	if len(objects.Company) > 0 {
 		err := authz.GetEngine(ctx).CreateRelations(ctx, authz.Resource{

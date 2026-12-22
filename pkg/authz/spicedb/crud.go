@@ -694,15 +694,28 @@ func (e *Engine) ReadRelations(ctx context.Context, from authz.Resource, relatio
 }
 
 func (e *Engine) RelationshipExists(ctx context.Context, rel authz.Relationship) (bool, error) {
-	if rel.Resource.ID == "" || rel.Relation == "" || rel.Subject.ID == "" || rel.Resource.Type == "" || rel.Subject.Type == "" {
+	if rel.Resource.ID == "" {
 		return false, authz.ErrNoInput
 	}
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	ids, err := e.readRelatedResources(ctx, rel, 1)
+	return len(ids) > 0, err
+}
 
+func (e *Engine) ReadRelatedResources(ctx context.Context, resourceType authz.Type, relation authz.Relation, subject authz.Resource) ([]authz.ID, error) {
+	return e.readRelatedResources(ctx, authz.Relationship{
+		Resource: authz.Resource{Type: resourceType},
+		Relation: relation,
+		Subject:  subject,
+	}, 0)
+}
+
+func (e *Engine) readRelatedResources(ctx context.Context, rel authz.Relationship, limit uint32) ([]authz.ID, error) {
+	if rel.Resource.Type == "" || rel.Relation == "" || rel.Subject.Type == "" || rel.Subject.ID == "" {
+		return nil, authz.ErrNoInput
+	}
 	stream, err := e.client.ReadRelationships(ctx, &v1.ReadRelationshipsRequest{
 		Consistency:   e.consistency(ctx),
-		OptionalLimit: 1,
+		OptionalLimit: limit,
 		RelationshipFilter: &v1.RelationshipFilter{
 			ResourceType:       string(rel.Resource.Type),
 			OptionalResourceId: string(rel.Resource.ID),
@@ -710,19 +723,25 @@ func (e *Engine) RelationshipExists(ctx context.Context, rel authz.Relationship)
 			OptionalSubjectFilter: &v1.SubjectFilter{
 				SubjectType:       string(rel.Subject.Type),
 				OptionalSubjectId: string(rel.Subject.ID),
-				// An empty relation filter matches direct subjects only.
+				// Пустой фильтр исключает ссылки на множества субъектов, например team#member.
 				OptionalRelation: &v1.SubjectFilter_RelationFilter{},
 			},
 		},
 	})
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	_, err = stream.Recv()
-	if errors.Is(err, io.EOF) {
-		return false, nil
+	var ids []authz.ID
+	for {
+		row, err := stream.Recv()
+		if errors.Is(err, io.EOF) {
+			return ids, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, authz.ID(row.Relationship.Resource.ObjectId))
 	}
-	return err == nil, err
 }
 
 func (e *Engine) HasPublicRelation(ctx context.Context, on authz.Resource, relation authz.Relation, subject authz.Type) (bool, error) {

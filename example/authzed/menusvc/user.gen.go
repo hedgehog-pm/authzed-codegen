@@ -92,6 +92,15 @@ func (resource User) BelongsCompany(subject Company) authz.Relationship {
 	}
 }
 
+func ReadUserByBelongsCompany(ctx context.Context, subject Company) ([]User, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeUser, authz.Relation(UserBelongsCompany),
+		authz.Resource{Type: TypeCompany, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[User](ids), nil
+}
+
 func (user User) CreateBelongsCompanyRelations(ctx context.Context, objects UserBelongsCompanyObjects) error {
 	if len(objects.Company) > 0 {
 		err := authz.GetEngine(ctx).CreateRelations(ctx, authz.Resource{

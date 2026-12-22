@@ -97,6 +97,15 @@ func (resource Order) BelongsCompany(subject Company) authz.Relationship {
 	}
 }
 
+func ReadOrderByBelongsCompany(ctx context.Context, subject Company) ([]Order, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeOrder, authz.Relation(OrderBelongsCompany),
+		authz.Resource{Type: TypeCompany, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Order](ids), nil
+}
+
 func (order Order) CreateCreatorRelations(ctx context.Context, objects OrderCreatorObjects) error {
 	if len(objects.User) > 0 {
 		err := authz.GetEngine(ctx).CreateRelations(ctx, authz.Resource{

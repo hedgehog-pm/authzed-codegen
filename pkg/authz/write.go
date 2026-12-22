@@ -40,12 +40,24 @@ func (r Relationship) Delete() Mutation {
 
 // Write sends all changes in one request and returns its revision.
 func Write(ctx context.Context, changes ...Mutation) (Revision, error) {
+	// Несколько изменений могут ссылаться на одну связь. SpiceDB принимает
+	// её только один раз, а порядок противоречивых операций не определяет.
+	seen := make(map[Relationship]bool)
 	var updates []RelationUpdate
 	for _, change := range changes {
 		if change.err != nil {
 			return "", change.err
 		}
-		updates = append(updates, change.updates...)
+		for _, update := range change.updates {
+			if present, ok := seen[update.Relationship]; ok {
+				if present != update.Present {
+					return "", fmt.Errorf("conflicting changes for relation %q", update.Relation)
+				}
+				continue
+			}
+			seen[update.Relationship] = update.Present
+			updates = append(updates, update)
+		}
 	}
 	if len(updates) == 0 {
 		return "", ErrNoInput

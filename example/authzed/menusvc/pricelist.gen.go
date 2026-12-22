@@ -90,6 +90,15 @@ func (resource Pricelist) Owner(subject Company) authz.Relationship {
 	}
 }
 
+func ReadPricelistByOwner(ctx context.Context, subject Company) ([]Pricelist, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypePricelist, authz.Relation(PricelistOwner),
+		authz.Resource{Type: TypeCompany, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Pricelist](ids), nil
+}
+
 func (pricelist Pricelist) CreateOwnerRelations(ctx context.Context, objects PricelistOwnerObjects) error {
 	if len(objects.Company) > 0 {
 		err := authz.GetEngine(ctx).CreateRelations(ctx, authz.Resource{

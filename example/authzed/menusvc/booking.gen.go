@@ -158,6 +158,15 @@ func (resource Booking) Owner(subject Company) authz.Relationship {
 	}
 }
 
+func ReadBookingByOwner(ctx context.Context, subject Company) ([]Booking, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeBooking, authz.Relation(BookingOwner),
+		authz.Resource{Type: TypeCompany, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Booking](ids), nil
+}
+
 func (booking Booking) CreateOwnerRelations(ctx context.Context, objects BookingOwnerObjects) error {
 	if len(objects.Company) > 0 {
 		err := authz.GetEngine(ctx).CreateRelations(ctx, authz.Resource{

@@ -100,6 +100,15 @@ func (resource Document) Parent(subject Folder) authz.Relationship {
 	}
 }
 
+func ReadDocumentByParent(ctx context.Context, subject Folder) ([]Document, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeDocument, authz.Relation(DocumentParent),
+		authz.Resource{Type: TypeFolder, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Document](ids), nil
+}
+
 func (document Document) CreateParentRelations(ctx context.Context, objects DocumentParentObjects) error {
 	if len(objects.Folder) > 0 {
 		err := authz.GetEngine(ctx).CreateRelations(ctx, authz.Resource{

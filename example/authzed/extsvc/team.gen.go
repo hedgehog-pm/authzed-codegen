@@ -98,12 +98,30 @@ func (resource Team) Owner(subject User) authz.Relationship {
 	}
 }
 
+func ReadTeamByOwner(ctx context.Context, subject User) ([]Team, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeTeam, authz.Relation(TeamOwner),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Team](ids), nil
+}
+
 func (resource Team) Manager(subject User) authz.Relationship {
 	return authz.Relationship{
 		Resource: authz.Resource{Type: TypeTeam, ID: authz.ID(resource)},
 		Relation: authz.Relation(TeamManager),
 		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
 	}
+}
+
+func ReadTeamByManager(ctx context.Context, subject User) ([]Team, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeTeam, authz.Relation(TeamManager),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Team](ids), nil
 }
 
 func (team Team) CreateOwnerRelations(ctx context.Context, objects TeamOwnerObjects) error {

@@ -123,7 +123,16 @@ func ({{ $var }} {{ $typeName }}) ToList() []{{ $typeName }} {
   }
 }
 
-{{ end }}{{ end }}{{ end }}{{ range $rel := .Relations }}func ({{ $var }} {{ $typeName }}) Create{{ snakeToPascal $rel.Name}}Relations(ctx context.Context, objects {{ $typeName }}{{ snakeToPascal $rel.Name }}Objects) error {
+{{ if not $subject.IsWildcard }}func Read{{ $typeName }}By{{ snakeToPascal .Name }}(ctx context.Context, subject {{ typeName $subject.Namespace }}) ([]{{ $typeName }}, error) {
+  ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, Type{{ $typeName }}, authz.Relation({{ $typeName }}{{ snakeToPascal .Name }}),
+    authz.Resource{Type: Type{{ typeName $subject.Namespace }}, ID: authz.ID(subject)})
+  if err != nil {
+    return nil, err
+  }
+  return authz.FromIDs[{{ $typeName }}](ids), nil
+}
+
+{{ end }}{{ end }}{{ end }}{{ end }}{{ range $rel := .Relations }}func ({{ $var }} {{ $typeName }}) Create{{ snakeToPascal $rel.Name}}Relations(ctx context.Context, objects {{ $typeName }}{{ snakeToPascal $rel.Name }}Objects) error {
   {{ range $idx, $relType := $rel.AllowedTypes }}if len(objects.{{ $relType.IDFieldName }}) > 0 {
 {{ if $relType.CaveatName }}    var caveatCtx map[string]any
     if c := objects.Caveats.{{ $relType.CaveatFieldName }}; c != nil {

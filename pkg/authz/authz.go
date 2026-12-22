@@ -190,6 +190,7 @@ type DeletionProgress struct {
 }
 
 type Engine interface {
+	ReadRelatedResources(ctx context.Context, resourceType Type, relation Relation, subject Resource) ([]ID, error)
 	CheckBulkPermissions(ctx context.Context, checks []PermissionCheck) ([]CheckResult, error)
 	RelationshipExists(ctx context.Context, relationship Relationship) (bool, error)
 	WriteRelations(ctx context.Context, updates []RelationUpdate) (Revision, error)

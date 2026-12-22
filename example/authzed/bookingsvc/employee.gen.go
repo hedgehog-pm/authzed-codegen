@@ -115,12 +115,30 @@ func (resource Employee) Account(subject User) authz.Relationship {
 	}
 }
 
+func ReadEmployeeByAccount(ctx context.Context, subject User) ([]Employee, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeEmployee, authz.Relation(EmployeeAccount),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Employee](ids), nil
+}
+
 func (resource Employee) BelongsBrand(subject Brand) authz.Relationship {
 	return authz.Relationship{
 		Resource: authz.Resource{Type: TypeEmployee, ID: authz.ID(resource)},
 		Relation: authz.Relation(EmployeeBelongsBrand),
 		Subject:  authz.Resource{Type: TypeBrand, ID: authz.ID(subject)},
 	}
+}
+
+func ReadEmployeeByBelongsBrand(ctx context.Context, subject Brand) ([]Employee, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeEmployee, authz.Relation(EmployeeBelongsBrand),
+		authz.Resource{Type: TypeBrand, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Employee](ids), nil
 }
 
 func (resource Employee) Viewer() authz.Relationship {

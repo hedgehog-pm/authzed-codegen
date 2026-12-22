@@ -474,12 +474,30 @@ func (resource Folder) AnyParent(subject Folder) authz.Relationship {
 	}
 }
 
+func ReadFolderByAnyParent(ctx context.Context, subject Folder) ([]Folder, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeFolder, authz.Relation(FolderAnyParent),
+		authz.Resource{Type: TypeFolder, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Folder](ids), nil
+}
+
 func (resource Folder) AllParent(subject Folder) authz.Relationship {
 	return authz.Relationship{
 		Resource: authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},
 		Relation: authz.Relation(FolderAllParent),
 		Subject:  authz.Resource{Type: TypeFolder, ID: authz.ID(subject)},
 	}
+}
+
+func ReadFolderByAllParent(ctx context.Context, subject Folder) ([]Folder, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeFolder, authz.Relation(FolderAllParent),
+		authz.Resource{Type: TypeFolder, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Folder](ids), nil
 }
 
 func (resource Folder) DirectMember(subject User) authz.Relationship {
@@ -490,6 +508,15 @@ func (resource Folder) DirectMember(subject User) authz.Relationship {
 	}
 }
 
+func ReadFolderByDirectMember(ctx context.Context, subject User) ([]Folder, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeFolder, authz.Relation(FolderDirectMember),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Folder](ids), nil
+}
+
 func (resource Folder) ParentForSelf(subject Folder) authz.Relationship {
 	return authz.Relationship{
 		Resource: authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},
@@ -498,12 +525,30 @@ func (resource Folder) ParentForSelf(subject Folder) authz.Relationship {
 	}
 }
 
+func ReadFolderByParentForSelf(ctx context.Context, subject Folder) ([]Folder, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeFolder, authz.Relation(FolderParentForSelf),
+		authz.Resource{Type: TypeFolder, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Folder](ids), nil
+}
+
 func (resource Folder) NestedBanned(subject User) authz.Relationship {
 	return authz.Relationship{
 		Resource: authz.Resource{Type: TypeFolder, ID: authz.ID(resource)},
 		Relation: authz.Relation(FolderNestedBanned),
 		Subject:  authz.Resource{Type: TypeUser, ID: authz.ID(subject)},
 	}
+}
+
+func ReadFolderByNestedBanned(ctx context.Context, subject User) ([]Folder, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeFolder, authz.Relation(FolderNestedBanned),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Folder](ids), nil
 }
 
 func (folder Folder) CreateViewerRelations(ctx context.Context, objects FolderViewerObjects) error {

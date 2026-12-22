@@ -97,12 +97,30 @@ func (resource Article) Author(subject User) authz.Relationship {
 	}
 }
 
+func ReadArticleByAuthor(ctx context.Context, subject User) ([]Article, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeArticle, authz.Relation(ArticleAuthor),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Article](ids), nil
+}
+
 func (resource Article) Parent(subject Folder) authz.Relationship {
 	return authz.Relationship{
 		Resource: authz.Resource{Type: TypeArticle, ID: authz.ID(resource)},
 		Relation: authz.Relation(ArticleParent),
 		Subject:  authz.Resource{Type: TypeFolder, ID: authz.ID(subject)},
 	}
+}
+
+func ReadArticleByParent(ctx context.Context, subject Folder) ([]Article, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeArticle, authz.Relation(ArticleParent),
+		authz.Resource{Type: TypeFolder, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Article](ids), nil
 }
 
 func (article Article) CreateAuthorRelations(ctx context.Context, objects ArticleAuthorObjects) error {

@@ -105,6 +105,15 @@ func (resource Brand) Admin(subject User) authz.Relationship {
 	}
 }
 
+func ReadBrandByAdmin(ctx context.Context, subject User) ([]Brand, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeBrand, authz.Relation(BrandAdmin),
+		authz.Resource{Type: TypeUser, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Brand](ids), nil
+}
+
 func (resource Brand) Manager(subject Employee) authz.Relationship {
 	return authz.Relationship{
 		Resource: authz.Resource{Type: TypeBrand, ID: authz.ID(resource)},
@@ -113,12 +122,30 @@ func (resource Brand) Manager(subject Employee) authz.Relationship {
 	}
 }
 
+func ReadBrandByManager(ctx context.Context, subject Employee) ([]Brand, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeBrand, authz.Relation(BrandManager),
+		authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Brand](ids), nil
+}
+
 func (resource Brand) Employee(subject Employee) authz.Relationship {
 	return authz.Relationship{
 		Resource: authz.Resource{Type: TypeBrand, ID: authz.ID(resource)},
 		Relation: authz.Relation(BrandEmployee),
 		Subject:  authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)},
 	}
+}
+
+func ReadBrandByEmployee(ctx context.Context, subject Employee) ([]Brand, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeBrand, authz.Relation(BrandEmployee),
+		authz.Resource{Type: TypeEmployee, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Brand](ids), nil
 }
 
 func (brand Brand) CreateAdminRelations(ctx context.Context, objects BrandAdminObjects) error {

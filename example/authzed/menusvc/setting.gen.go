@@ -90,6 +90,15 @@ func (resource Setting) Owner(subject Company) authz.Relationship {
 	}
 }
 
+func ReadSettingByOwner(ctx context.Context, subject Company) ([]Setting, error) {
+	ids, err := authz.GetEngine(ctx).ReadRelatedResources(ctx, TypeSetting, authz.Relation(SettingOwner),
+		authz.Resource{Type: TypeCompany, ID: authz.ID(subject)})
+	if err != nil {
+		return nil, err
+	}
+	return authz.FromIDs[Setting](ids), nil
+}
+
 func (setting Setting) CreateOwnerRelations(ctx context.Context, objects SettingOwnerObjects) error {
 	if len(objects.Company) > 0 {
 		err := authz.GetEngine(ctx).CreateRelations(ctx, authz.Resource{
